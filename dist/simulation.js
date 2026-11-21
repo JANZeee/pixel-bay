@@ -1,5 +1,6 @@
+import { COMMISSIONS, emptyCommissions, validCommissions, commissionMetrics, commissionRequirements, advanceCommission } from './commissions.js?v=20261121-quests2';
 /** Deterministic city simulation: UI-independent, validated saves and reversible edits. */
-import { BUILDINGS, sanitizeDesign, designCost, getBuilding } from './catalog.js?v=20261110-traffic2';
+import { BUILDINGS, sanitizeDesign, designCost, getBuilding } from './catalog.js?v=20261121-quests2';
 export const SIZE = 32;
 const PUBLIC_IDS = ['school', 'hospital', 'fire', 'police', 'library', 'stadium'];
 export const TYPES = Object.freeze({
@@ -77,8 +78,10 @@ function validateState(input) {
   try {
     if (typeof input === 'string' && input.length > 2000000) return null;
     const data = typeof input === 'string' ? JSON.parse(input) : input;
-    if (!cleanKeys(data, ['version', 'size', 'money', 'day', 'tax', 'speed', 'milestone', 'cells']) || ![1, 2].includes(data.version) || data.size !== SIZE) return null;
+    if (!cleanKeys(data, ['version', 'size', 'money', 'day', 'tax', 'speed', 'milestone', 'cells', 'commissions']) || ![1, 2].includes(data.version) || data.size !== SIZE) return null;
     if (!finite(data.money, -1000000000, 1000000000) || !integer(data.day, 1, 1000000) || !integer(data.tax, 1, 20) || ![1, 2, 3].includes(data.speed) || !integer(data.milestone, 0, MILESTONES.length)) return null;
+    const commissions = data.commissions === undefined ? emptyCommissions() : data.commissions;
+    if (!validCommissions(commissions, data.day)) return null;
     if (!Array.isArray(data.cells) || data.cells.length !== SIZE * SIZE) return null;
     const cells = [];
     for (let index = 0; index < data.cells.length; index++) {
@@ -120,7 +123,7 @@ function validateState(input) {
       }
     }
     if (cells[17 * SIZE].terrain !== 'land') return null;
-    return { cells, money: data.money, day: data.day, tax: data.tax, speed: data.speed, milestone: data.milestone };
+    return { commissions: copy(commissions), cells, money: data.money, day: data.day, tax: data.tax, speed: data.speed, milestone: data.milestone };
   } catch { return null; }
 }
 
@@ -146,6 +149,7 @@ export class CitySimulation {
     this.tax = 9;
     this.speed = 1;
     this.milestone = 0;
+    this.commissions = emptyCommissions();
     this.lastMessage = '欢迎来到方寸湾！沿道路建设街区，让城市自然生长。';
     const put = (x, z, type, population = 0) => Object.assign(this.cell(x, z), { type, population });
     for (let x = 0; x < SIZE; x++) put(x, 17, 'road');
@@ -424,6 +428,7 @@ export class CitySimulation {
       const goal = MILESTONES[this.milestone]; this.money += goal.reward; this.milestone++;
       this.lastMessage = `里程碑达成：${goal.title}！城市获得 ₵${goal.reward.toLocaleString('zh-CN')} 奖励。`;
     }
+    advanceCommission(this);
     this.revision++; this.save(); return this.getStats();
   }
   setTax(value) {
@@ -446,8 +451,34 @@ export class CitySimulation {
       landValue: this.landValue, tourists: this.tourists,
     };
   }
+  commissionBoard() {
+    const state=this.commissions,m=commissionMetrics(this);
+    return COMMISSIONS.map(p=>{
+      const active=state.active?.id===p.id?state.active:null;
+      return {...p,active,done:state.completed.includes(p.id),requirements:commissionRequirements(this,p,active?active.baseline:m[p.metric]),remaining:active?Math.max(0,active.start+p.days-this.day):p.days};
+    });
+  }
+  manageCommission(action,id) {
+    const p=COMMISSIONS.find(p=>p.id===id),state=this.commissions;
+    if(!p)return fail('请选择有效委托。');
+    if(action==='accept'){
+      if(state.active)return fail('一次只能进行一项委托。');
+      if(state.completed.includes(id))return fail('这项委托已领奖，不能重复领取。');
+      if(this.day+p.days>1000000)return fail('当前城市日期已超出委托期限支持范围。');
+      state.active={id,start:this.day,baseline:commissionMetrics(this)[p.metric],streak:0,status:'running'};
+      this.lastMessage=`已接取「${p.title}」，请在${p.days}天内连续达标${p.hold}天。`;
+    }else if(action==='claim'){
+      if(state.active?.id!==id||state.active.status!=='ready')return fail('委托尚未完成，无法领奖。');
+      this.money=Math.min(1000000000,this.money+p.reward);state.completed.push(id);state.active=null;
+      state.last={id,outcome:'claimed',day:this.day};this.lastMessage=`「${p.title}」已领奖 · +₵${p.reward}`;
+    }else if(action==='abandon'){
+      if(state.active?.id!==id||state.active.status!=='running')return fail('当前委托无法放弃。');
+      state.active=null;state.last={id,outcome:'abandoned',day:this.day};this.lastMessage='已放弃委托，可重新选择；城市建设保留。';
+    }else return fail('无效的委托操作。');
+    this.recompute();this.revision++;this.save();return {ok:true,changed:true,message:this.lastMessage};
+  }
   exportState() {
-    return { version: 2, size: SIZE, money: this.money, day: this.day, tax: this.tax, speed: [1, 2, 3].includes(this.speed) ? this.speed : 1, milestone: this.milestone, cells: this.cells.map(rawCell) };
+    return { version: 2, commissions: copy(this.commissions), size: SIZE, money: this.money, day: this.day, tax: this.tax, speed: [1, 2, 3].includes(this.speed) ? this.speed : 1, milestone: this.milestone, cells: this.cells.map(rawCell) };
   }
   importState(input) {
     const valid = validateState(input);

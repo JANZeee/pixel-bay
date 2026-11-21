@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import { createBuilding, createTree } from './voxels.js?v=20261110-traffic2';
+import { createBuilding, createTree } from './voxels.js?v=20261121-quests2';
 
 // The editor and city use this same factory. All dimensions are city tiles;
 // floors change real geometry, and every accessory stays inside the plot.
