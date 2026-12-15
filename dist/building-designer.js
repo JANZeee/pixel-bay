@@ -1,5 +1,7 @@
+import { finishes } from './catalog.js?v=20261215-art2';
+import { clad, glaze } from './facade-surfaces.js?v=20261215-art2';
 import * as THREE from './vendor/three.module.js';
-import { createBuilding, createTree } from './voxels.js?v=20261215-bus1';
+import { createBuilding, createTree } from './voxels.js?v=20261215-art2';
 
 // The editor and city use this same factory. All dimensions are city tiles;
 // floors change real geometry, and every accessory stays inside the plot.
@@ -92,11 +94,13 @@ function material(color, surface = 'masonry', glow = 0) {
       m.bumpMap = micrograin;
       m.bumpScale = surface === 'ground' ? 0.0018 : 0.001;
     }
+    if(surface==='glass')glaze(m);
+    if(surface.startsWith('wall-'))clad(m,surface.slice(5));
     m.name = `designer-${surface}-${color}-${glow}`;
     m.userData = {
       surface, baseRoughness: roughness,
       baseEmissive: surface === 'lamp' ? 0.05 : 0,
-      nightEmissive: surface === 'glass' ? glow * 0.58 : surface === 'lamp' ? 1.5 : 0,
+      nightEmissive: surface === 'glass' ? glow * 1.24 : surface === 'lamp' ? 1.5 : 0,
     };
     lightMaterial(m);
     MATERIALS.set(key, m);
@@ -147,6 +151,7 @@ function cleanDesign(input = {}) {
   for (const name of ['garden', 'wall', 'garage', 'pool', 'terrace', 'solar']) components[name] = Boolean(input.components?.[name]);
   const integer = (value, fallback, max) => Math.min(max, Math.max(1, Number.isFinite(Number(value)) ? Math.round(Number(value)) : fallback));
   return {
+    ...finishes(input),
     catalogId: typeof input.catalogId === 'string' ? ({ resvilla: 'villa', commshop: 'shop' }[input.catalogId] || input.catalogId) : 'villa',
     style: Object.hasOwn(STYLES,input.style) ? input.style : 'modern',
     color: typeof input.color === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(input.color) ? input.color : '#b8b4a6',
@@ -171,30 +176,43 @@ function windowGlow(floor, column, variant) {
 
 // All four facades are built from the same dimensions as the wall volume.
 function facade(group, design, s, x, z, w, d, base, floors, floorH, variant, options = {}) {
-  const cols = Math.max(2, Math.floor(w / (options.glazed ? 0.16 : 0.22)));
-  const sideCols = Math.max(2, Math.floor(d / 0.22));
-  const wy = floorH * (options.glazed ? 0.71 : 0.5);
-  for (let floor = 0; floor < floors; floor++) {
-    const cy = base + floorH * (floor + 0.54);
-    for (let column = 0; column < cols; column++) {
-      const cx = x - w / 2 + w * (column + 0.5) / cols;
-      const ww = w / cols * (options.glazed ? 0.88 : 0.55);
-      for (const direction of [-1, 1]) {
-        const wz = z + direction * (d / 2 + 0.005);
-        box(group, s.glass, cx, cy, wz, ww, wy, 0.012, 'glass', windowGlow(floor, column + direction, variant));
-        if (['european', 'nordic'].includes(design.style)) {
-          box(group, s.trim, cx, cy - wy / 2 - 0.008, wz + direction * 0.008, ww + 0.024, 0.018, 0.028);
-          box(group, s.trim, cx, cy, wz + direction * 0.008, 0.012, wy + 0.008, 0.015);
-        } else if (['chinese', 'japanese'].includes(design.style)) {
-          box(group, s.accent, cx, cy, wz + direction * 0.009, 0.013, wy, 0.014, 'wood');
-          box(group, s.accent, cx, cy + wy * 0.13, wz + direction * 0.009, ww, 0.012, 0.014, 'wood');
+  const lattice=design.windows==='grid'||(design.windows==='auto'&&['chinese','japanese','european','nordic'].includes(design.style));
+  const wide=design.windows==='wide'||(design.windows==='auto'&&(options.glazed||design.style==='modern'||design.style==='future'));
+  const bay=design.windows==='bay';
+  const wy=floorH*(wide?.70:.57);
+  const trim=['chinese','japanese','industrial'].includes(design.style)?s.accent:s.trim;
+  const residential=['villa','manor','townhouse','apartment','hotel','tower'].includes(design.catalogId);
+  for(let floor=0;floor<floors;floor++){
+    const cy=base+floorH*(floor+.54);
+    for(const side of [false,true])for(const dir of [-1,1]){
+      const length=side?d:w;
+      const entrance=!side&&dir===1&&options.entrance&&!floor;
+      let count=Math.max(1,Math.round(length/(bay?.33:wide?.275:.234)));
+      if(entrance&&count%2===0)count++;
+      const step=length/count, ww=step*(wide?.81:.63);
+      const front=!side&&dir===1;
+      const projection=bay&&!(front&&options.balconies)?Math.min(.064,ww*.36):0;
+      for(let column=0;column<count;column++){
+        const along=(column+.5)*step-length*.5;
+        if(entrance&&Math.abs(along)<.084+ww*.5)continue;
+        const put=(color,dx,dy,offset,width,height,depth,surface,glow)=>{
+          const a=along+dx,b=dir*((side?w:d)/2+offset);
+          return box(group,color,x+(side?b:a),cy+dy,z+(side?a:b),
+            side?depth:width,height,side?width:depth,surface,glow);
+        };
+        // Recessed reveals and a narrow projecting sill cast actual shadows.
+        const lip=projection+.008;
+        put(s.accent,0,0,lip*.5,ww+.014,wy+.014,lip+.002);
+        put(s.glass,0,0,lip+.005,ww,wy,.012,'glass',windowGlow(floor+Number(side),column+dir,variant));
+        if(!wide||projection)put(trim,0,-wy*.5-.009,lip*.5+.008,ww+.026,.014,lip+.035);
+        if(projection){
+          put(trim,0,wy*.5+.01,lip*.5,ww+.026,.019,lip+.028);
+          for(const sign of [-1,1])put(trim,sign*ww*.5,0,lip+.011,.012,wy,.012);
         }
-      }
-    }
-    for (let column = 0; column < sideCols; column++) {
-      const wz = z - d / 2 + d * (column + 0.5) / sideCols;
-      for (const direction of [-1, 1]) {
-        box(group, s.glass, x + direction * (w / 2 + 0.005), cy, wz, 0.012, wy, d / sideCols * 0.57, 'glass', windowGlow(floor + 1, column, variant));
+        if(lattice||projection||wide&&residential){
+          put(lattice?trim:s.accent,0,0,lip+.014,.009,wy,.009,'wood');
+          if(lattice)put(trim,0,wy*.12,lip+.014,ww,.009,.01,'wood');
+        }
       }
     }
     if (floor > 0 && ['modern', 'european', 'future'].includes(design.style)) {
@@ -202,9 +220,28 @@ function facade(group, design, s, x, z, w, d, base, floors, floorH, variant, opt
     }
     if (floor > 0 && (options.balconies || design.catalogId === 'hotel')) {
       const balconyW = w * 0.84;
+      const ledge=base+floor*floorH;
+      for(const sign of [-1,1]){
+        box(group,s.accent,x+sign*balconyW*.49,ledge+.065,z+d*.5+.04,.011,.015,.078,'metal');
+        box(group,s.accent,x+sign*balconyW*.49,ledge+.042,z+d*.5+.073,.011,.058,.011,'metal');
+      }
+      if((floor+variant)%3!==1){
+        const bx=x+((floor+variant)%2?1:-1)*balconyW*.29;
+        box(group,'#ae6a46',bx,ledge+.04,z+d*.5+.045,balconyW*.24,.036,.044,'roof');
+        box(group,'#55854a',bx,ledge+.071,z+d*.5+.045,balconyW*.26,.033,.053,'ground');
+      }
       box(group, s.trim, x, base + floor * floorH + 0.01, z + d / 2 + 0.035, balconyW, 0.022, 0.09);
       box(group, s.accent, x, base + floor * floorH + 0.065, z + d / 2 + 0.073, balconyW, 0.018, 0.012, 'metal');
       for (const bx of [-0.42, -0.14, 0.14, 0.42]) box(group, s.accent, x + balconyW * bx, base + floor * floorH + 0.042, z + d / 2 + 0.073, 0.012, 0.06, 0.012, 'metal');
+    }
+  }
+  if(design.style==='chinese'&&w>.45){
+    for(const sign of [-1,1]){
+      const lx=x+sign*w*.41,lz=z+d*.5+.062,ly=base+floors*floorH;
+      box(group,s.accent,lx,ly-.019,lz-.022,.019,.034,.097,'wood');
+      box(group,'#e2441d',lx,ly-.08,lz,.057,.083,.054,'lamp');
+      for(const k of [-1,1])box(group,'#df9d44',lx,ly-.08+k*.045,lz,.039,.013,.039,'metal');
+      box(group,'#c23722',lx,ly-.143,lz,.01,.035,.01,'wood');
     }
   }
   if (['japanese', 'nordic', 'industrial'].includes(design.style)) {
@@ -238,15 +275,32 @@ function roof(group, design, s, x, z, w, d, y, variant) {
       }
     } else {
       for (let step = 0; step < 6; step++) {
-        box(group, s.roof, x, y + rh * (step + 0.5) / 6, z, w + overhang * 2, rh / 6 + 0.005, (d + overhang * 2) * (1 - step * 0.145), 'roof');
+        box(group, s.roof, x, y + rh * (step + 0.5) / 6, z, w + overhang * 2 - (['chinese','japanese'].includes(design.style)?step*w*.095:step*.002), rh / 6 + 0.002, (d + overhang * 2) * (1 - step * 0.178), 'roof');
+      }
+      box(group,s.accent,x,y+.006,z,w+overhang*1.88,.026,d+overhang*1.92,'wood');
+      if(!['chinese','japanese'].includes(design.style)){
+        box(group,s.accent,x,y+rh+.009,z,w+overhang*1.94,.022,Math.min(.08,d*.12),'roof');
       }
       if (['chinese', 'japanese'].includes(design.style)) {
         const edgeH = design.style === 'chinese' ? 0.058 : 0.025;
+        if(design.style==='chinese'){
+          for(const sign of [-1,1]){
+            box(group,s.roof,x+sign*(w*.27+overhang),y+rh+.036,z,.054,.034,.053,'roof');
+            for(const dir of [-1,1])
+              box(group,s.accent,x+sign*(w*.5+overhang*.45),y-.013,z+dir*(d*.5+overhang*.42),.068,.028,.066,'wood');
+          }
+        }
         for (const direction of [-1, 1]) {
           box(group, s.roof, x, y + 0.024, z + direction * (d / 2 + overhang), w + overhang * 2, 0.03, 0.06, 'roof');
           for (const side of [-1, 1]) box(group, s.roof, x + side * (w / 2 + overhang * 0.55), y + edgeH, z + direction * (d / 2 + overhang * 0.85), 0.075, 0.048, 0.075, 'roof');
         }
-        box(group, s.accent, x, y + rh + 0.012, z, w + overhang * 1.3, 0.027, 0.04, 'wood');
+        box(group, s.accent, x, y + rh + 0.012, z, w*.56 + overhang * 2, 0.027, 0.04, 'wood');
+      }
+      if(['nordic','european'].includes(design.style)&&d>.42&&w>.5&&!design.components.solar){
+        const cx=x+w*.275,cz=z-d*.19;
+        box(group,'#a35639',cx,y+rh*.74,cz,.082,rh*.82,.09,'wall-brick');
+        box(group,s.trim,cx,y+rh*1.15,cz,.106,.033,.115);
+        box(group,s.accent,cx,y+rh*1.15+.023,cz,.075,.015,.082,'metal');
       }
       if (design.style === 'european') {
         box(group, design.color, x - w * 0.27, y + rh * 0.48, z + d * 0.26, w * 0.18, rh * 0.62, d * 0.18);
@@ -255,17 +309,42 @@ function roof(group, design, s, x, z, w, d, y, variant) {
     }
     return y + rh;
   }
+  box(group,s.accent,x,y-.008,z,w+overhang*.8,.018,d+overhang*.8,'wood');
   box(group, s.roof, x, y + 0.025, z, w + overhang, 0.05, d + overhang, 'roof');
   for (const direction of [-1, 1]) {
     box(group, s.trim, x, y + 0.072, z + direction * d / 2, w + overhang, 0.08, 0.035);
     box(group, s.trim, x + direction * w / 2, y + 0.072, z, 0.035, 0.08, d);
   }
   if (design.roof === 'garden') {
+    if(!design.components.solar&&w>.47&&d>.42){
+      tree(group,x+.28*w,z-.22*d,Math.min(w,d)*.56,variant,y+.065);
+      tree(group,x-.31*w,z+.23*d,Math.min(w,d)*.39,variant+1,y+.065);
+      box(group,'#b18253',x-.22*w,y+.109,z-.22*d,w*.27,.066,d*.14,'wood');
+    }
     box(group, '#687d4c', x, y + 0.057, z, w * 0.87, 0.025, d * 0.82, 'ground');
     box(group, '#aaa490', x, y + 0.075, z, w * 0.12, 0.016, d * 0.83);
-    if (!design.components.solar) for (const dx of [-0.3, 0.3]) for (const dz of [-0.25, 0.25]) box(group, '#526e40', x + w * dx, y + 0.11, z + d * dz, Math.min(0.15, w * 0.2), 0.08, Math.min(0.15, d * 0.2), 'ground');
+    if (!design.components.solar) for (const dx of [-0.3, 0.3]) for (const dz of [-0.25, 0.25]){
+      if(w>.47&&d>.42&&dx<0&&dz<0)continue;
+      box(group,'#526e40',x+w*dx,y+.11,z+d*dz,Math.min(.15,w*.2),.08,Math.min(.15,d*.2),'ground');
+    }
   } else {
-    if (!design.components.solar) box(group, '#8b9390', x + w * 0.25, y + 0.11, z - d * 0.22, w * 0.19, 0.13, d * 0.18, 'metal');
+    if(!design.components.solar){
+      const vx=x+w*.25,vz=z-d*.22;
+      box(group,'#8b9390',vx,y+.10,vz,w*.21,.106,d*.21,'metal');
+      box(group,s.trim,vx,y+.16,vz,w*.23,.016,d*.23);
+      for(let j=-1;j<=1;j++)box(group,s.accent,vx+j*w*.053,y+.17,vz,w*.029,.006,d*.15,'metal');
+      if(w>.50&&d>.43&&['villa','hotel','manor','apartment'].includes(design.catalogId)){
+        // Slatted canopy and a planted edge on the rooftop terrace.
+        const px=x-.21*w,pz=z+.05*d;
+        box(group,'#ab7a51',px,y+.059,pz,w*.42,.019,d*.64,'wood');
+        for(const dx of [-1,1])for(const dz of [-1,1])
+          box(group,s.accent,px+dx*w*.16,y+.135,pz+dz*d*.20,.018,.16,.018,'metal');
+        for(const dz of [-1,1])box(group,s.accent,px,y+.213,pz+dz*d*.20,w*.39,.018,.02,'metal');
+        for(let i=-3;i<=3;i++)box(group,'#b68454',px+i*w*.058,y+.231,pz,w*.035,.019,d*.56,'wood');
+        box(group,'#49683e',x+w*.24,y+.11,z+d*.29,w*.33,.095,d*.18,'ground');
+        box(group,'#789a4d',x+w*.28,y+.159,z+d*.29,w*.21,.051,d*.14,'ground');
+      }
+    }
     if (design.style === 'chinese' || design.style === 'japanese') {
       box(group, s.accent, x, y + 0.055, z, w + overhang * 1.7, 0.035, d + overhang * 1.7, 'wood');
       for (const direction of [-1, 1]) box(group, s.roof, x, y + 0.1, z + direction * d / 2, w + overhang * 1.8, 0.035, 0.09, 'roof');
@@ -310,7 +389,11 @@ function accessories(parent, design, s, w, d, top, variant) {
       tree(group, sign * w * 0.425, -d * 0.13, size, variant + (sign > 0 ? 3 : 0));
       box(group, '#526a40', sign * w * 0.415, 0.1, -d * 0.33, w * 0.095, 0.085, d * 0.15, 'ground');
     }
-    if (!c.pool) for (let i = 0; i < 4; i++) box(group, i % 2 ? '#ac795f' : '#c7b78b', -w * 0.4 + i * w * 0.07, 0.105, d * (c.wall ? 0.405 : 0.43), w * 0.04, 0.035, d * 0.035, 'ground');
+    if(!c.pool){
+      const z=d*(c.wall?.383:.412);
+      box(group,'#49683e',-w*.285,.081,z,w*.275,.076,d*.081,'ground');
+      for(let i=0;i<6;i++)box(group,i%2?'#d67658':'#f5cf75',-w*.4+i*w*.045,.128,z,w*.031,.029,d*.033,'ground');
+    }
   }
   if (c.garage) {
     const group = new THREE.Group(); group.name = 'component-garage'; parent.add(group);
@@ -450,16 +533,17 @@ function makeArchitecture(group, design, s, w, d, variant) {
   const base = 0.06, height = floorH * design.floors;
   const cw = w * 0.74, cd = d * 0.58, cz = -d * 0.075;
   const top = base + height;
+  box(group,s.accent,0,.052,cz,id==='tower'?cw*.75:cw,.016,id==='market'?cd*.64:cd);
   const glazed = ['office', 'tower', 'mall'].includes(id);
   if (id === 'school') {
     // A true U-shaped volume leaves an open playground in its centre.
     const backD = cd * 0.32;
     const backZ = cz - cd / 2 + backD / 2;
-    box(group, design.color, 0, base + height / 2, backZ, cw, height, backD);
+    box(group, design.color, 0, base + height / 2, backZ, cw, height, backD, design.wall);
     facade(group, design, s, 0, backZ, cw, backD, base, design.floors, floorH, variant);
     for (const sign of [-1, 1]) {
       const wingW = cw * 0.23, wingX = sign * (cw / 2 - wingW / 2);
-      box(group, design.color, wingX, base + height / 2, cz, wingW, height, cd);
+      box(group, design.color, wingX, base + height / 2, cz, wingW, height, cd, design.wall);
       facade(group, design, s, wingX, cz, wingW, cd, base, design.floors, floorH, variant + 1);
       roof(group, design, s, wingX, cz, wingW, cd, top, variant);
     }
@@ -471,18 +555,41 @@ function makeArchitecture(group, design, s, w, d, variant) {
   }
   const bodyW = id === 'tower' ? cw * 0.75 : id === 'manor' ? cw * 0.72 : cw;
   const bodyD = id === 'market' ? cd * 0.64 : cd;
-  box(group, design.color, 0, base + height / 2, cz, bodyW, height, bodyD);
+  const penthouse=design.floors>=5&&['office','tower','hotel'].includes(id)?Math.ceil(design.floors*.2):0;
+  const mainFloors=design.floors-penthouse,mainHeight=mainFloors*floorH;
+  const roofW=penthouse?bodyW*.77:bodyW,roofD=penthouse?bodyD*.76:bodyD;
+  if(penthouse){
+    const setback=base+mainHeight;
+    box(group,s.trim,0,setback,cz,bodyW+.035,.041,bodyD+.035);
+    box(group,design.color,0,setback+penthouse*floorH/2,cz,roofW,penthouse*floorH,roofD,design.wall);
+    facade(group,design,s,0,cz,roofW,roofD,setback,penthouse,floorH,variant+3,{glazed:true});
+    for(const sign of [-1,1]){
+      box(group,'#54774b',sign*bodyW*.451,setback+.06,cz,bodyW*.093,.083,bodyD*.76,'ground');
+      box(group,s.accent,0,setback+.044,cz+sign*bodyD*.487,bodyW*.98,.06,.02,'metal');
+    }
+  }
+  box(group, design.color, 0, base + mainHeight / 2, cz, bodyW, mainHeight, bodyD, design.wall);
   box(group, s.trim, 0, base + 0.019, cz, bodyW + 0.035, 0.038, bodyD + 0.035);
-  facade(group, design, s, 0, cz, bodyW, bodyD, base, design.floors, floorH, variant, { glazed, balconies: ['apartment', 'villa'].includes(id) });
-  let roofTop = roof(group, design, s, 0, cz, bodyW, bodyD, top, variant);
+  facade(group, design, s, 0, cz, bodyW, bodyD, base, mainFloors, floorH, variant, { glazed, entrance:true, balconies: ['apartment', 'villa'].includes(id) });
+  let roofTop = roof(group, design, s, 0, cz, roofW, roofD, top, variant);
   const front = cz + bodyD / 2;
   const doorW = Math.min(0.15, bodyW * 0.23);
   box(group, s.accent, 0, 0.16, front + 0.019, doorW + 0.03, 0.21, 0.018, 'metal');
   box(group, s.glass, 0, 0.162, front + 0.031, doorW, 0.18, 0.015, 'glass', 0.55);
   box(group, '#b5b09c', 0, 0.07, front + 0.07, bodyW * 0.3, 0.035, 0.12);
   if (id === 'villa') {
-    box(group, s.trim, bodyW * 0.28, 0.27, front + 0.06, bodyW * 0.35, 0.035, 0.12);
-    box(group, s.accent, bodyW * 0.42, 0.17, front + 0.1, 0.025, 0.2, 0.025, 'wood');
+    // Recessed portico, timber screen, path and a separate planting bed.
+    const aw=Math.min(.39,bodyW*.51);
+    box(group,s.trim,0,.283,front+.085,aw,.033,.19);
+    for(const sign of [-1,1]){
+      box(group,s.accent,sign*aw*.45,.16,front+.155,.019,.215,.019,'metal');
+      box(group,'#ffd18e',sign*.109,.203,front+.023,.024,.054,.024,'lamp');
+      const bx=sign*bodyW*.37;
+      box(group,s.trim,bx,.084,front+.096,bodyW*.21,.067,.118);
+      for(let i=-1;i<=1;i++)box(group,i===0?'#789a4d':'#49683e',bx+i*bodyW*.061,.143+(.012*(1-i)),front+.09,bodyW*.074,.067+.011*i,.093,'ground');
+    }
+    for(let i=0;i<3;i++)box(group,'#b5b09c',0,.057,front+.15+i*.041,aw*.61,.021,.034);
+    if(['modern','nordic','industrial'].includes(design.style))for(let i=0;i<4;i++)box(group,'#a4744e',bodyW*.46+i*.017,.06+height*.5,front+.018,.009,height,.041,'wood');
   } else if (id === 'townhouse') {
     box(group, s.trim, 0, base + height / 2, front + 0.022, 0.035, height, 0.035);
     for (const sign of [-1, 1]) {
@@ -492,15 +599,15 @@ function makeArchitecture(group, design, s, w, d, variant) {
   } else if (id === 'manor') {
     for (const sign of [-1, 1]) {
       const wx = sign * cw * 0.365, ww = cw * 0.24, wh = height * 0.8;
-      box(group, design.color, wx, base + wh / 2, cz + cd * 0.04, ww, wh, cd * 0.85);
+      box(group, design.color, wx, base + wh / 2, cz + cd * 0.04, ww, wh, cd * 0.85, design.wall);
       facade(group, design, s, wx, cz + cd * 0.04, ww, cd * 0.85, base, Math.max(1, Math.floor(design.floors * 0.8)), wh / Math.max(1, Math.floor(design.floors * 0.8)), variant + 2);
       roof(group, design, s, wx, cz + cd * 0.04, ww, cd * 0.85, base + wh, variant);
     }
     for (const sign of [-1, 1]) box(group, s.trim, sign * bodyW * 0.19, base + height * 0.38, front + 0.06, 0.035, height * 0.76, 0.035);
     box(group, s.trim, 0, base + height * 0.78, front + 0.05, bodyW * 0.52, 0.055, 0.14);
   } else if (id === 'tower') {
-    for (const sign of [-1, 1]) box(group, s.accent, sign * bodyW * 0.48, base + height / 2, front + 0.02, 0.027, height + 0.04, 0.04, 'metal');
-    box(group, s.trim, 0, roofTop + 0.12, cz, 0.025, 0.25, 0.025, 'metal');
+    for (const sign of [-1, 1]) box(group, s.accent, sign * bodyW * 0.48, base + mainHeight / 2, front + 0.02, 0.027, mainHeight + 0.04, 0.04, 'metal');
+    if(!design.components.solar)box(group, s.trim, 0, roofTop + 0.12, cz, 0.025, 0.25, 0.025, 'metal');
   } else if (['shop', 'supermarket', 'mall', 'market'].includes(id)) {
     const awningColor = design.style === 'chinese' ? '#9c4a3c' : design.style === 'future' ? '#578b91' : '#a16e4d';
     awning(group, s, 0, front + 0.058, bodyW * 0.97, 0.31, awningColor, variant);
@@ -519,11 +626,11 @@ function makeArchitecture(group, design, s, w, d, variant) {
       }
     }
   } else if (id === 'office') {
-    for (const sign of [-1, 1]) box(group, s.trim, sign * bodyW * 0.48, base + height / 2, front + 0.025, 0.04, height + 0.045, 0.045, 'metal');
+    for (const sign of [-1, 1]) box(group, s.trim, sign * bodyW * 0.48, base + mainHeight / 2, front + 0.025, 0.04, mainHeight + 0.045, 0.045, 'metal');
     box(group, s.glass, 0, 0.27, front + 0.07, bodyW * 0.54, 0.035, 0.19, 'glass');
   } else if (id === 'hotel') {
-    box(group, s.accent, bodyW * 0.39, base + height * 0.57, front + 0.022, bodyW * 0.12, height * 0.7, 0.04, 'paint');
-    for (let i = 0; i < Math.min(5, design.floors + 1); i++) box(group, '#dbc68b', bodyW * 0.39, base + height * 0.3 + i * height * 0.12, front + 0.047, bodyW * 0.075, 0.025, 0.015, 'lamp');
+    box(group, s.accent, bodyW * 0.39, base + mainHeight * 0.57, front + 0.022, bodyW * 0.12, mainHeight * 0.7, 0.04, 'paint');
+    for (let i = 0; i < Math.min(5, design.floors + 1); i++) box(group, '#dbc68b', bodyW * 0.39, base + mainHeight * 0.3 + i * mainHeight * 0.12, front + 0.047, bodyW * 0.075, 0.025, 0.015, 'lamp');
     box(group, s.trim, 0, 0.28, front + 0.08, bodyW * 0.54, 0.04, 0.2);
   } else if (id === 'hospital') {
     box(group, '#d4d5c9', 0, top - floorH * 0.38, front + 0.029, bodyW * 0.3, floorH * 0.75, 0.03);
@@ -559,7 +666,7 @@ export function createDesignedBuilding(input, level = 1, variant = 0) {
   const design = cleanDesign(input);
   const group = new THREE.Group();
   group.name = `designed-${design.catalogId}`;
-  group.userData.design = design;
+  group.userData.design = {...design};
   group.userData.buildingType = design.catalogId;
   const odd = design.rotation % 2 === 1;
   const occupiedWidth = odd ? design.depth : design.width;
@@ -567,6 +674,8 @@ export function createDesignedBuilding(input, level = 1, variant = 0) {
   group.userData.footprint = { width: occupiedWidth, depth: occupiedDepth };
   group.userData.level = Math.min(3, Math.max(1, Math.round(level) || 1));
   const s = STYLES[design.style];
+  const match={industrial:'brick',european:'stone',nordic:'timber',japanese:'timber'};
+  design.wall='wall-'+(design.cladding==='auto'?match[design.style]||'plaster':design.cladding);
   const safeVariant = Math.abs(Math.floor(Number(variant) || 0));
   const park = ['communityPark', 'centralPark', 'botanical'].includes(design.catalogId);
   box(group, park || design.components.garden ? '#78855d' : '#aaa594', 0, 0.023, 0, occupiedWidth - 0.04, 0.046, occupiedDepth - 0.04, 'ground');

@@ -35,6 +35,12 @@ const STYLE_IDS = new Set(STYLES.map(style => style.id));
 const COMPONENTS = ['garden', 'wall', 'garage', 'pool', 'terrace', 'solar'];
 const boundedInt = (value, min, max, fallback) => typeof value === 'number' && Number.isFinite(value) ? Math.max(min, Math.min(max, Math.round(value))) : fallback;
 
+export const CLADDING = {auto:'随风格',plaster:'灰泥',brick:'烧结砖',timber:'横木板',stone:'石材'};
+export const WINDOWS = {auto:'随风格',wide:'全景窗',grid:'格栅窗',bay:'凸窗'};
+export function finishes(source){
+  const option=(options,key)=>typeof key==='string'&&Object.hasOwn(options,key)?key:'auto';
+  return {cladding:option(CLADDING,source.cladding),windows:option(WINDOWS,source.windows)};
+}
 export function sanitizeDesign(input = {}) {
   const source = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
   const catalogId = Object.prototype.hasOwnProperty.call(BUILDINGS, source.catalogId) ? source.catalogId : 'villa';
@@ -42,7 +48,7 @@ export function sanitizeDesign(input = {}) {
   const components = {};
   COMPONENTS.forEach(key => { components[key] = source.components?.[key] === true; });
   return {
-    catalogId, style: STYLE_IDS.has(source.style) ? source.style : 'modern',
+    catalogId, ...finishes(source), style: STYLE_IDS.has(source.style) ? source.style : 'modern',
     color: typeof source.color === 'string' && /^#[0-9a-f]{6}$/i.test(source.color) ? source.color.toLowerCase() : '#d9cfad',
     roof: ['flat', 'pitched', 'garden'].includes(source.roof) ? source.roof : 'flat',
     floors: boundedInt(source.floors, 1, 12, meta.floors),

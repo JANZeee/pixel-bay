@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import { createCar } from './voxels.js?v=20261215-bus1';
+import { createCar } from './voxels.js?v=20261215-art2';
 
 const COLORS=['#f2dfb0','#dc9073','#81b9b5','#ebe5d2','#779cab','#c5ad80'];
 export class TrafficView {

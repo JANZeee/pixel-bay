@@ -1,3 +1,4 @@
+import { glaze } from './facade-surfaces.js?v=20261215-art2';
 import * as THREE from './vendor/three.module.js';
 
 // All dimensions are in city tiles. Shared geometry and instanced colour batches
@@ -73,7 +74,7 @@ function updateMaterialLighting(material) {
   // Groups are stable across rebuilds and shared across instances. Some rooms
   // stay dark; others have warm interior light, without hundreds of point lights.
   const occupied = surface === 'glass' && windowGroup > 0;
-  material.emissiveIntensity = baseEmissive + (occupied ? night * (windowGroup === 1 ? 0.65 : 0.32) : surface === 'lamp' ? night * 1.5 : 0);
+  material.emissiveIntensity = baseEmissive + (occupied ? night * (windowGroup === 1 ? 1.46 : 0.49) : surface === 'lamp' ? night * 1.5 : 0);
 }
 
 export function setMaterialLighting({ night = lightingState.night, wetness = lightingState.wetness } = {}) {
@@ -99,7 +100,7 @@ function mat(color, windowGroup = 0) {
       metalness: surface === 'metal' ? color === P.teal ? 0.38 : 0.72 : 0,
       flatShading: true,
       envMapIntensity: surface === 'glass' ? 1.65 : surface === 'solar' ? 1.4 : surface === 'metal' ? 1.2 : 0.85,
-      emissive: surface === 'glass' && windowGroup > 0 ? '#f6b96f' : surface === 'lamp' ? '#ffe2a8' : '#000000',
+      emissive: surface === 'glass' && windowGroup > 0 ? (windowGroup===1?'#ffba69':'#ffe0ae') : surface === 'lamp' ? '#ffe2a8' : '#000000',
       emissiveIntensity: 0,
     });
     if (physical) {
@@ -115,6 +116,7 @@ function mat(color, windowGroup = 0) {
         material.bumpScale = surface === 'metal' ? 0.0005 : surface === 'ground' ? 0.0022 : 0.0012;
       }
     }
+    if(surface==='glass'&&color!==P.water)glaze(material);
     material.name = `voxel-${surface}-${color}-${windowGroup}`;
     material.userData = {
       surface, baseRoughness: roughness, windowGroup,
@@ -188,10 +190,10 @@ function sideWindows(group, zs, floors, bottom, step, x, width = 0.11, height = 
 }
 
 function roofSteps(group, x, bottom, z, width, depth, color, height = 0.23) {
-  const levels = 4;
+  const levels = 6;
   for (let i = 0; i < levels; i++) {
     box(group, color, x, bottom + (i + 0.5) * height / levels, z,
-      width, height / levels + 0.006, depth * (1 - i * 0.22));
+      width-i*.002, height / levels + 0.001, depth * (1 - i * 0.175));
   }
 }
 
@@ -213,6 +215,14 @@ function house(group, variant) {
   box(group, P.charcoal, 0.16, h + 0.335, -0.17, 0.09, 0.025, 0.09);
   frontWindows(group, [-0.23, 0.16], 1, 0.26, 0, 0.207, 0.115, 0.13);
   sideWindows(group, [-0.19, 0.035], 1, 0.26, 0, 0.266, 0.11, 0.13);
+  sideWindows(group,[-.2,.03],1,.25,0,-.356,.12,.15);
+  frontWindows(group,[-.225,.135],1,.25,0,-.336,.14,.14);
+  box(group,P.charcoal,-.045,h+.055,-.065,.69,.024,.645);
+  box(group,P.brick,-.045,h+.296,-.065,.695,.026,.05);
+  for(const x of [-.23,.16]){
+    box(group,P.ivory,x,.18,.216,.16,.02,.039);
+    box(group,P.ivory,x,.26,.217,.012,.135,.01);
+  }
   box(group, P.trunk, -0.04, 0.172, 0.208, 0.105, 0.235, 0.014);
   box(group, P.lamp, -0.017, 0.17, 0.219, 0.014, 0.015, 0.012);
   box(group, P.ivory, -0.04, 0.325, 0.259, 0.23, 0.038, 0.17);
@@ -239,11 +249,30 @@ function apartment(group, level, variant) {
   box(group, P.ivory, 0, 0.083, -0.025, w + 0.05, 0.06, d + 0.05);
   frontWindows(group, [-0.205, 0, 0.205], floors, 0.17, floorH, -0.025 + d / 2 + 0.008, 0.105, 0.108);
   sideWindows(group, [-0.2, 0.035, 0.19], floors, 0.17, floorH, w / 2 + 0.008, 0.1, 0.108);
+  sideWindows(group,[-.205,-.025,.155],floors,.17,floorH,-w*.5-.006,.114,.115);
+  for(const sign of [-1,1]){
+    box(group,P.trunk,sign*(w/2+.01),height*.5+.055,-.025,.024,height,.049);
+    for(let i=1;i<floors;i++){
+      const floor=.055+i*floorH;
+      const x=sign*.205;
+      box(group,P.ivory,x,floor+.007,d/2+.019,.174,.018,.105);
+      box(group,P.teal,x,floor+.068,d/2+.067,.174,.015,.012);
+      for(const edge of [-1,1])box(group,P.teal,x+edge*.079,floor+.041,d/2+.067,.011,.053,.012);
+      if((i+sign+variant)%3===0)box(group,P.leafLight,x,floor+.038,d/2+.038,.122,.05,.052);
+    }
+  }
   frontWindows(group, [-0.2, 0.2], floors, 0.17, floorH, -0.025 - d / 2 - 0.008, 0.1, 0.108, P.glass);
   for (let i = 1; i < floors; i++) {
     box(group, P.ivory, 0, 0.055 + i * floorH, -0.025, w + 0.025, 0.025, d + 0.025);
   }
   box(group, P.teal, 0, height + 0.07, -0.025, w + 0.07, 0.055, d + 0.07);
+  for(const sign of [-1,1]){
+    box(group,P.ivory,sign*(w*.5+.017),height+.115,-.025,.025,.04,d+.06);
+    box(group,P.ivory,0,height+.114,-.025+sign*(d*.5+.016),w+.012,.039,.025);
+  }
+  box(group,P.leaf,0,height+.139,-d*.37,.36,.091,.08);
+  box(group,P.leafLight,.06,height+.187,-d*.37,.19,.037,.077);
+  for(let i=0;i<3;i++)box(group,P.solar,-.22+i*.06,height+.118,-.075,.052,.036,.16);
   box(group, P.slate, 0.11, height + 0.15, -0.09, 0.2, 0.13, 0.18);
   box(group, P.white, -0.16, height + 0.12, 0.09, 0.13, 0.075, 0.14);
   box(group, P.darkGlass, 0, 0.153, d / 2 - 0.012, 0.13, 0.2, 0.018);
@@ -263,6 +292,13 @@ function commercial(group, level, variant) {
   box(group, P.white, -0.21, 0.2, 0.307, 0.022, 0.25, 0.02);
   box(group, P.white, 0.21, 0.2, 0.307, 0.022, 0.25, 0.02);
   sideWindows(group, [-0.23, -0.02, 0.19], floors, 0.22, 0.215, 0.367, 0.155, 0.145, P.glass);
+  sideWindows(group,[-.246,-.035,.176],floors,.22,.215,-.367,.16,.145,P.darkGlass);
+  frontWindows(group,[-.229,0,.229],floors,.22,.215,-.362,.16,.146,P.darkGlass);
+  for(const sign of [-1,1]){
+    box(group,P.teal,sign*.348,.06+height*.5,-.352,.038,height,.051);
+    box(group,P.white,sign*.365,.06+height*.5,.252,.029,height,.062);
+    box(group,P.white,sign*.364,.06+height*.5,-.136,.02,height,.019);
+  }
   if (floors > 1) {
     frontWindows(group, [-0.23, 0, 0.23], floors - 1, 0.465, 0.215, 0.293, 0.16, 0.14, P.glass);
     for (let i = 1; i < floors; i++) box(group, P.white, 0, 0.17 + i * 0.215, -0.035, 0.744, 0.028, 0.665);
@@ -272,6 +308,14 @@ function commercial(group, level, variant) {
   for (let i = 0; i < 4; i++) box(group, P.ivory, -0.295 + i * 0.19, 0.35, 0.348, 0.075, 0.075, 0.185);
   box(group, P.teal, 0, height + 0.09, -0.035, 0.77, 0.06, 0.69);
   box(group, P.slate, 0.17, height + 0.17, -0.16, 0.2, 0.11, 0.19);
+  box(group,P.charcoal,.17,height+.228,-.16,.143,.011,.133);
+  for(let i=-1;i<=1;i++)box(group,P.white,.17+i*.046,height+.237,-.16,.017,.009,.13);
+  for(const sign of [-1,1]){
+    box(group,P.white,sign*.36,height+.14,-.035,.024,.047,.68);
+    box(group,P.white,0,height+.14,-.035+sign*.327,.696,.044,.022);
+  }
+  box(group,awning,0,height+.071,-.382,.7,.045,.014);
+  box(group,P.lamp,0,height+.072,-.391,.46,.016,.01);
   // A tiny physical sign avoids illegible texture-based signage at city scale.
   box(group, awning, -0.16, height + 0.185, 0.14, 0.27, 0.15, 0.055);
   box(group, P.ivory, -0.16, height + 0.185, 0.171, 0.17, 0.035, 0.012);
@@ -420,6 +464,9 @@ export function createTree(variant = 0) {
     box(group, P.leaf, -0.015, h + 0.13, -0.015, 0.3, 0.18, 0.29);
     box(group, P.leafLight, 0.025, h + 0.24, -0.015, 0.21, 0.09, 0.21);
     box(group, P.leaf, 0.15, h + 0.03, 0.035, 0.13, 0.14, 0.17);
+    box(group,n%2?P.leafLight:P.leaf,-.119,h+.17,.078,.116,.124,.154);
+    box(group,n%3?P.leaf:P.leafLight,.084,h+.116,-.133,.17,.12,.09);
+    box(group,P.leafLight,-.032,h+.29,-.06,.107,.064,.119);
   }
   return batch(group);
 }

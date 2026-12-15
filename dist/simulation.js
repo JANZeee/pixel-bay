@@ -1,7 +1,7 @@
-import {network, validLines, previewLine} from './transit.js?v=20261215-bus1';
-import { COMMISSIONS, emptyCommissions, validCommissions, commissionMetrics, commissionRequirements, advanceCommission } from './commissions.js?v=20261215-bus1';
+import {network, validLines, previewLine} from './transit.js?v=20261215-art2';
+import { COMMISSIONS, emptyCommissions, validCommissions, commissionMetrics, commissionRequirements, advanceCommission } from './commissions.js?v=20261215-art2';
 /** Deterministic city simulation: UI-independent, validated saves and reversible edits. */
-import { BUILDINGS, sanitizeDesign, designCost, getBuilding } from './catalog.js?v=20261215-bus1';
+import { BUILDINGS, sanitizeDesign, designCost, getBuilding } from './catalog.js?v=20261215-art2';
 export const SIZE = 32;
 const PUBLIC_IDS = ['school', 'hospital', 'fire', 'police', 'library', 'stadium'];
 export const TYPES = Object.freeze({
@@ -68,9 +68,10 @@ function utilityUse(cell, kind, population = cell.population || 0) {
   return Math.ceil(amount);
 }
 function validDesign(value) {
-  if (!cleanKeys(value, ['catalogId', 'style', 'color', 'roof', 'floors', 'width', 'depth', 'rotation', 'components']) || !Object.hasOwn(BUILDINGS, value.catalogId)) return false;
+  if (!cleanKeys(value, ['catalogId', 'style', 'color', 'cladding', 'windows', 'roof', 'floors', 'width', 'depth', 'rotation', 'components']) || !Object.hasOwn(BUILDINGS, value.catalogId)) return false;
   const normalized = sanitizeDesign(value);
   if (!['catalogId', 'style', 'roof', 'floors', 'width', 'depth', 'rotation'].every(key => value[key] === normalized[key])) return false;
+  for(const key of ['cladding','windows']) if(Object.hasOwn(value,key)&&value[key]!==normalized[key])return false;
   if (typeof value.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(value.color)) return false;
   if (!cleanKeys(value.components, ['garden', 'wall', 'garage', 'pool', 'terrace', 'solar'])) return false;
   return Object.keys(normalized.components).every(key => typeof value.components[key] === 'boolean');

@@ -1,28 +1,28 @@
 import * as THREE from './vendor/three.module.js';
 import { Sky } from './vendor/Sky.js';
-import { setMaterialLighting } from './voxels.js?v=20261215-bus1';
+import { setMaterialLighting } from './voxels.js?v=20261215-art2';
 
 export const LIGHT_PRESETS = {
-  morning: {label:'晨光',time:'08:30',hour:8.5,elevation:39,azimuth:-48,color:'#fff0d9',power:3.6,ambient:.24,sky:'#b2c5cd',fog:'#b8c6c8',exposure:1.05,night:0,wetness:0,env:.48},
-  golden: {label:'夕照',time:'17:30',hour:17.5,elevation:35,azimuth:-120,color:'#ffcf95',power:3.4,ambient:.25,sky:'#9caaa9',fog:'#bbc1b4',exposure:1.14,night:.06,wetness:.08,env:.36},
-  blue: {label:'蓝调',time:'19:15',hour:19.25,elevation:-3,azimuth:-152,color:'#8eb8ff',power:.7,ambient:.2,sky:'#283e58',fog:'#34485e',exposure:1.45,night:1,wetness:.42,env:.23}
+  morning: {label:'晨光',time:'08:30',hour:8.5,elevation:39,azimuth:104,color:'#fff0d9',power:3.6,ambient:.24,sky:'#b2c5cd',fog:'#b8c6c8',exposure:1.05,night:0,wetness:0,env:.48},
+  golden: {label:'夕照',time:'17:30',hour:17.5,elevation:30,azimuth:-46,color:'#ffcc91',power:3.85,ambient:.44,sky:'#9caaa9',fog:'#bbc1b4',exposure:1.02,night:.015,wetness:.08,env:.25},
+  blue: {label:'蓝调',time:'19:15',hour:19.25,elevation:-3,azimuth:-86,color:'#8eb8ff',power:.7,ambient:.32,sky:'#283e58',fog:'#34485e',exposure:1.45,night:1,wetness:.42,env:.23}
 };
 
 // Art-directed daylight anchors, not an astronomical ephemeris. Smooth, cyclic
 // interpolation gives continuous illumination while retaining the three looks.
 const DAY_KEYS = [
-  {hour:0,elevation:-65,azimuth:-210,color:'#8eaedb',power:.16,ambient:.12,sky:'#172a41',fog:'#283b51',exposure:1.55,night:1,wetness:.42,env:.14},
-  {hour:5,elevation:-12,azimuth:-16,color:'#9eb6dc',power:.21,ambient:.15,sky:'#3d5069',fog:'#4a5c72',exposure:1.5,night:1,wetness:.36,env:.20},
-  {hour:6.25,elevation:0,azimuth:-28,color:'#ffd4b3',power:.65,ambient:.20,sky:'#9caaa9',fog:'#acb6af',exposure:1.32,night:.55,wetness:.18,env:.28},
-  {hour:7,elevation:13,azimuth:-34,color:'#ffe1bd',power:2.6,ambient:.23,sky:'#b1bfc1',fog:'#bac3bd',exposure:1.15,night:.12,wetness:.06,env:.38},
+  {hour:0,elevation:-65,azimuth:206,color:'#8eaedb',power:.16,ambient:.12,sky:'#172a41',fog:'#283b51',exposure:1.55,night:1,wetness:.42,env:.14},
+  {hour:5,elevation:-12,azimuth:145,color:'#9eb6dc',power:.21,ambient:.15,sky:'#3d5069',fog:'#4a5c72',exposure:1.5,night:1,wetness:.36,env:.20},
+  {hour:6.25,elevation:0,azimuth:130,color:'#ffd4b3',power:.65,ambient:.20,sky:'#9caaa9',fog:'#acb6af',exposure:1.32,night:.55,wetness:.18,env:.28},
+  {hour:7,elevation:13,azimuth:118,color:'#ffe1bd',power:2.6,ambient:.23,sky:'#b1bfc1',fog:'#bac3bd',exposure:1.15,night:.12,wetness:.06,env:.38},
   {...LIGHT_PRESETS.morning},
-  {hour:12.5,elevation:70,azimuth:-90,color:'#fff8ed',power:4.0,ambient:.28,sky:'#a8c4d6',fog:'#b4cbd2',exposure:1.0,night:0,wetness:0,env:.50},
-  {hour:15.5,elevation:55,azimuth:-118,color:'#ffead0',power:3.8,ambient:.26,sky:'#a6babf',fog:'#b7c2bf',exposure:1.06,night:0,wetness:.025,env:.43},
+  {hour:12.5,elevation:70,azimuth:0,color:'#fff8ed',power:4.0,ambient:.28,sky:'#a8c4d6',fog:'#b4cbd2',exposure:1.0,night:0,wetness:0,env:.50},
+  {hour:15.5,elevation:55,azimuth:-30,color:'#ffead0',power:3.8,ambient:.26,sky:'#a6babf',fog:'#b7c2bf',exposure:1.06,night:0,wetness:.025,env:.43},
   {...LIGHT_PRESETS.golden},
-  {hour:18.5,elevation:8,azimuth:-145,color:'#ffb67c',power:1.6,ambient:.22,sky:'#889596',fog:'#a0aaa6',exposure:1.26,night:.40,wetness:.20,env:.30},
+  {hour:18.5,elevation:8,azimuth:-66,color:'#ffb67c',power:1.6,ambient:.22,sky:'#889596',fog:'#a0aaa6',exposure:1.26,night:.40,wetness:.20,env:.30},
   {...LIGHT_PRESETS.blue},
-  {hour:20.5,elevation:-20,azimuth:-165,color:'#8eaedb',power:.22,ambient:.14,sky:'#1b304a',fog:'#2d4159',exposure:1.5,night:1,wetness:.42,env:.17},
-  {hour:24,elevation:-65,azimuth:-210,color:'#8eaedb',power:.16,ambient:.12,sky:'#172a41',fog:'#283b51',exposure:1.55,night:1,wetness:.42,env:.14},
+  {hour:20.5,elevation:-20,azimuth:-104,color:'#8eaedb',power:.22,ambient:.14,sky:'#1b304a',fog:'#2d4159',exposure:1.5,night:1,wetness:.42,env:.17},
+  {hour:24,elevation:-65,azimuth:-154,color:'#8eaedb',power:.16,ambient:.12,sky:'#172a41',fog:'#283b51',exposure:1.55,night:1,wetness:.42,env:.14},
 ].map(key => ({...key,sunColor:new THREE.Color(key.color),skyColor:new THREE.Color(key.sky),fogColor:new THREE.Color(key.fog)}));
 const SCALARS = ['elevation','azimuth','power','ambient','exposure','night','wetness','env'];
 const DAY_HEMISPHERE = new THREE.Color('#c7d9ed');
@@ -42,9 +42,9 @@ export class PhysicalLighting {
     this._originalDirection=sun.position.clone().sub(sun.target.position).normalize();
     this._environmentBucket=null;this._lastMinute=-1;this._lastMaterialNight=-1;this._lastMaterialWetness=-1;
     this._disposed=false;
-    this.currentState={hour:17.5,time:'17:30',label:'夕照',preset:'golden',environment:'golden',night:0,wetness:0,exposure:1.14,elevation:35,azimuth:-135,power:3.4,ambient:.25,env:.36,realistic:true};
+    this.currentState={hour:17.5,time:'17:30',label:'夕照',preset:'golden',environment:'golden',night:0,wetness:0,exposure:1.14,elevation:35,azimuth:-135,power:3.85,ambient:.44,env:.36,realistic:true};
     this.preset='golden';this.realistic=true;
-    this.sun.shadow.normalBias=.018;this.sun.shadow.bias=-.00008;this.sun.shadow.radius=3;
+    this.sun.shadow.normalBias=.009;this.sun.shadow.bias=-.000045;this.sun.shadow.radius=3;
     Object.assign(this.sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24,near:1,far:95});this.sun.shadow.camera.updateProjectionMatrix();
     this.hemi.groundColor.set('#73604a');
     // Only startup performs these renders. setTime never calls PMREM or creates
@@ -109,7 +109,7 @@ export class PhysicalLighting {
       state.power*=daylight?smooth(0,5,solarElevation):1-smooth(-5,0,solarElevation);
       this.sun.intensity=state.power;this.sun.color.copy(this._sunTint);
       this._background.copy(this.skyColor);this.scene.background=this._background;
-      this._fog.color.copy(this._fogColor);this._fog.density=THREE.MathUtils.lerp(.0045,.009,state.night);this.scene.fog=this._fog;
+      this._fog.color.copy(this._fogColor);this._fog.density=THREE.MathUtils.lerp(.0021,.0048,state.night);this.scene.fog=this._fog;
       this.hemi.color.copy(DAY_HEMISPHERE).lerp(NIGHT_HEMISPHERE,state.night);this.hemi.intensity=state.ambient;
       // Nearest cached daylight appearance; constrain nighttime to its blue map.
       const bucket=state.night>.45?'blue':h<13?'morning':'golden';
@@ -135,7 +135,7 @@ export class PhysicalLighting {
 }
 
 // World-space microtexture keeps asphalt and terrain grain consistent across tiles.
-export function surfaceMaterial(color,kind='stone'){
+export function surfaceMaterial(color,kind='stone',street=null){
  const config={asphalt:{roughness:.88,metalness:0,clearcoat:.12},grass:{roughness:.98,metalness:0,clearcoat:0},stone:{roughness:.84,metalness:0,clearcoat:.03},metal:{roughness:.38,metalness:.72,clearcoat:.2}}[kind]||{};
  const m=new THREE.MeshPhysicalMaterial({color,...config,flatShading:true});m.userData.surface=kind;
  if(kind==='asphalt'||kind==='grass'||kind==='stone'){
@@ -151,7 +151,15 @@ export function surfaceMaterial(color,kind='stone'){
    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
     float grain=surfaceHash(floor(vSurfaceWorld*${kind==='asphalt'?'85.0':'45.0'}));
     diffuseColor.rgb *= mix(.92,1.04,grain);`);
-  };m.customProgramCacheKey=()=>`surface-${kind}-1`;
+   if(street){
+     shader.uniforms.uLightField={value:street.map};
+     shader.uniforms.uStreetNight=street.night;
+     shader.fragmentShader='uniform sampler2D uLightField; uniform float uStreetNight;\n'+shader.fragmentShader;
+     shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+       float pool=texture2D(uLightField,(vSurfaceWorld.xz+.5)/${street.size.toFixed(1)}).r;
+       totalEmissiveRadiance+=vec3(1.,.54,.21)*pool*uStreetNight*diffuseColor.rgb*${kind==='grass'?'1.05':'2.6'};`);
+   }
+  };m.customProgramCacheKey=()=>`surface-${kind}-2-${!!street}`;
  }
  return m;
 }

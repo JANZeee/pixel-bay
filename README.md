@@ -4,9 +4,9 @@
 
 方寸湾是一款在浏览器中运行的 **3D 像素城市模拟建设原型**，参考《SimCity》的经营玩法与《Cities: Skylines》的城市观察视角。用程序化体素建筑构建街区，以物理材质、昼夜照明和水面反射探索像素风与写实光影的结合。
 
-当前版本：**v2.4 · 公交运营版**（2026-12-15）。支持城市建设、DIY 建筑、公交经营、抽样交通与本地存档，仍在持续开发中。
+当前版本：**v2.5 · 建筑光影版**（2026-12-15）。支持城市建设、DIY 建筑、公交经营、抽样交通与本地存档，仍在持续开发中。
 
-[快速开始](#快速开始) · [玩法与操作](#玩法与操作) · [交通系统](#交通系统) · [开发与测试](#开发与测试) · [公交运营](#公交运营) · [更新记录](TRANSIT-RELEASE.txt)
+[快速开始](#快速开始) · [玩法与操作](#玩法与操作) · [交通系统](#交通系统) · [开发与测试](#开发与测试) · [公交运营](#公交运营) · [建筑光影](#建筑与光影) · [更新记录](ARCHITECTURE-RELEASE.txt)
 
 <p align="center">
   <img src="docs/pixel-bay-traffic.png" alt="方寸湾夜间城市实机画面：车辆跟随、拥堵图层和交通观察面板" width="420">
@@ -20,7 +20,7 @@
 | 城市委托 | 五条发展路线、限时挑战、连续达标、一次性奖金与存档恢复 |
 | 城市建设 | 32 × 32 地图、连续拖绘道路、跨水自动建桥、多格占地校验、整栋拆除、三级建筑升级 |
 | 建筑目录 | 5 种住宅、6 种商业、3 种公园、6 种公共服务建筑，以及基础工业与水电设施 |
-| DIY 工坊 | 7 种风格、1–12 层、1–3 格宽深、4 个朝向、墙面颜色与 3 种屋顶 |
+| DIY 工坊 | 7 种风格、1–12 层、1–3 格宽深、4 个朝向、4 种墙材、3 种窗型、8 个预设色、自定义取色与 3 种屋顶 |
 | 可选组件 | 庭院、围墙、车库、泳池、露台、太阳能；组件位置由模板安排 |
 | 蓝图 | 命名、保存、复用、JSON 导入导出，最多保留 40 份 |
 | 经营模拟 | 人口、就业、水电供需、税收、维护费用、商业客流与酒店住客 |
@@ -56,7 +56,7 @@ py -3 -m http.server 4173 --directory dist
 
 下载 [downloads/pixel-bay.html](https://github.com/JANZeee/pixel-bay/raw/refs/heads/main/downloads/pixel-bay.html)，保存后使用支持 WebGL2 的浏览器打开。此文件已打包脚本与样式，无需本地服务器。
 
-[源码压缩包](downloads/pixel-bay-source.zip)是 v2.4 发布时的快照。如需最新代码与文档，请克隆仓库。`downloads/` 中的文件不会随着源码编辑自动重新生成。
+[源码压缩包](downloads/pixel-bay-source.zip)是 v2.5 发布时的快照。如需最新代码与文档，请克隆仓库。`downloads/` 中的文件不会随着源码编辑自动重新生成。
 
 ## 玩法与操作
 
@@ -89,6 +89,19 @@ py -3 -m http.server 4173 --directory dist
 | 取消当前操作 / 退出跟随 | `Esc` |
 
 支持触屏单指平移、双指缩放；当前主要面向桌面浏览器，尚未完成手机真机的全面验证。
+
+## 建筑与光影
+
+![建筑工坊与默认花园别墅](docs/pixel-bay-atelier.jpg)
+
+- 在「DIY 工坊」搭配灰泥、烧结砖、横木板或石材外墙，再挑选全景窗、格栅窗或凸窗。外观也可以随建筑风格自动选择。公园和体育场没有这两项设置。
+- 拖动模型或用方向键环视，Home 恢复预览角度。「旋转建筑 90°」会改变实际放置方向。工坊的日夜切换独立于城市时间。
+- 普通住宅和商铺四面开窗。高层住宅、写字楼和酒店达到五层后会形成退台。街灯随路网铺设，夜间用地表照明贴图和最多六盏点光源表现灯光。
+- 在城市中放大至最高 6 倍，按 H 回到总览，按 G 切换光照。旧蓝图与存档会自动补齐外观字段，回退到旧程序前请保留备份。
+
+| 夕照 | 蓝调 |
+| --- | --- |
+| ![夕照街区](docs/pixel-bay-block.jpg) | ![夜间窗灯和路灯](docs/pixel-bay-blue-hour.jpg) |
 
 ## 交通系统
 
@@ -159,6 +172,7 @@ py -3 -m http.server 4173 --directory dist
 安装现代 Node.js 后，在仓库根目录运行以下命令。测试直接使用仓库内代码，无需安装依赖；最近验证环境为 Node.js 26。
 
 ```bash
+node tests/architecture.mjs
 node tests/transit.mjs
 node tests/commissions.mjs
 node tests/simulation.mjs
@@ -166,10 +180,11 @@ node tests/traffic.mjs
 node tests/scene-audit.mjs
 ```
 
-v2.4 已通过全部 53 组测试。
+v2.5 已通过全部 59 组测试。
 
 | 测试 | 覆盖范围 | 结果 |
 | --- | --- | --- |
+| `architecture.mjs` | 外观兼容、材质、四面开窗、光照及 1,680 组裸地模型 | 6 组通过 |
 | `transit.mjs` | 设站、预算、分流、改道、存档、公交委托及图层释放 | 9 组通过 |
 | `commissions.mjs` | 既有四条路线、领奖防重、期限、失败重试、撤销、迁移与恢复 | 9 组通过 |
 | `simulation.mjs` | 建筑设计、经营、公共服务、撤销、存档迁移与损坏恢复 | 14 组通过 |
@@ -190,6 +205,9 @@ dist/
   commissions.js                委托规则、条件与存档状态校验
   simulation.js / catalog.js    经营、服务、设计数据、存档与编辑事务
   build-studio.js                蓝图工坊界面
+  facade-surfaces.js            像素墙材与玻璃着色
+  studio-stage.js               模型预览、环视及独立灯光
+  street-lighting.js            路网地表照明贴图
   building-designer.js           程序化 DIY 建筑
   scene-geometry.js              模型命中、桥梁边界与道路笔画
   traffic.js                    固定步长交通、寻路和路口控制
@@ -201,7 +219,7 @@ dist/
   vendor/                       Three.js 与第三方许可证
 tests/                          回归测试
 docs/                           开发记录与实机截图
-downloads/                      v2.4 离线 HTML 和源码快照
+downloads/                      v2.5 离线 HTML 和源码快照
 ```
 
 修改时优先保持模拟逻辑与渲染分离，并补充能够复现问题的回归用例。可通过 Issues 提交问题，附上复现步骤、浏览器版本、截图及必要的测试城市 JSON。
@@ -221,6 +239,7 @@ downloads/                      v2.4 离线 HTML 和源码快照
 
 ## 更新记录与第三方资源
 
+- [v2.5 建筑光影更新说明](ARCHITECTURE-RELEASE.txt)
 - [v2.4 公交运营更新说明](TRANSIT-RELEASE.txt)
 - [v2.3 城市委托更新说明](COMMISSIONS-RELEASE.txt)
 - [v2.2 交通系统更新说明](TRAFFIC-RELEASE.txt)

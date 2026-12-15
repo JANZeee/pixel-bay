@@ -108,7 +108,7 @@ void main() {
     if (i >= uSamples) break;
     float f = (float(i) + 0.5) / float(uSamples);
     float angle = rotation + float(i) * 2.399963;
-    vec2 offset = vec2(cos(angle), sin(angle)) * radiusPixels * sqrt(f) * pixel;
+    vec2 offset = vec2(cos(angle), sin(angle)) * radiusPixels * (.035 + f * f * .965) * pixel;
     vec2 uv = vUv + offset;
     if (any(lessThan(uv, pixel)) || any(greaterThan(uv, 1.0 - pixel))) continue;
     float sampleDepth = texture2D(uDepth, uv).r;
@@ -125,7 +125,7 @@ void main() {
     bounce += nearbyRadiance * weight / (1.0 + distanceToSample * distanceToSample);
   }
   float invSamples = 1.0 / float(uSamples);
-  float ao = clamp(occlusion * invSamples * 3.6, 0.0, 0.82);
+  float ao = clamp(occlusion * invSamples * 4.05, 0.0, 0.82);
   vec3 indirect = min(bounce * invSamples * 0.72, vec3(0.20));
   float contact = sunContactOcclusion(p, n, hash(floor(vUv * uResolution) + vec2(uFrame * 13.0)));
   // Only partially attenuate the already sunlit image: preserve direct sunlight.
@@ -259,7 +259,10 @@ void main() {
   }
   c += min(bloom, vec3(3.0)) * uBloom * 0.13;
   // Apply exposure, filmic compression and the display transfer function once.
-  gl_FragColor = vec4(linearToSRGB(aces(c * uExposure)), 1.0);
+  vec3 display=aces(c*uExposure);
+  // Restore some chroma after the shoulder compresses bright stone and foliage.
+  display=mix(vec3(luminance(display)),display,1.085);
+  gl_FragColor=vec4(linearToSRGB(clamp(display,0.,1.)),1.0);
 }`;
 
 function halton(index, base) {

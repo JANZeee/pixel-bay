@@ -65,3 +65,61 @@
  .bus-row{flex-wrap:wrap;font-size:14px}
  #bus-tabs b{font-size:14px}.bus-map-heading{margin-bottom:6px}.bus-legend{margin-top:8px}
 }
+
+/* Architect studio. Orbiting the camera leaves the footprint unchanged. */
+.building-studio{width:1010px;padding:24px;max-height:calc(100dvh - 24px)}
+.studio-layout{grid-template-columns:minmax(0,1.17fr) minmax(0,1fr);gap:24px}
+.studio-header{margin-bottom:16px}
+.studio-header h2{margin-top:4px}
+.studio-header small{font-size:11px}
+.studio-controls{gap:10px;min-width:0}
+.studio-controls label,.studio-components>span,.studio-price span,.studio-footer>span,.blueprint-files button,.studio-note,.studio-controls #floor-value{font-size:13px;color:#526b5c}
+.studio-note{line-height:1.5}
+.studio-controls select,.studio-controls input:not([type=range]):not([type=checkbox]),.blueprint-save button{font-size:14px;min-width:0}
+.studio-field-row[hidden]{display:none}
+.studio-preview-wrap{background:radial-gradient(ellipse at 50% 46%,#fcf8e8,#dee9db 68%,#c8dacf);color:#28423e}
+.studio-preview-wrap.dusk{background:radial-gradient(ellipse at 50% 48%,#52678a,#253853 68%,#1b2d43);color:#edf5ff;border-color:#203855}
+#studio-preview{top:63px;bottom:106px;height:auto;cursor:grab;touch-action:none}
+#studio-preview:active{cursor:grabbing}
+#studio-preview:focus-visible{outline:2px solid #69a18b;outline-offset:-4px}
+.studio-preview-caption{pointer-events:none}
+.studio-preview-caption b{font-size:16px}
+.studio-preview-caption span,#studio-rotate,.stage-row{font-size:12px;color:inherit}
+#studio-rotate{top:16px;color:#28423e;padding:8px 11px;background:#ffffffe0}
+.dusk .studio-price *{color:inherit}
+.stage-row{position:absolute;bottom:65px;left:18px;right:18px;display:flex;align-items:center;justify-content:space-between}
+.stage-row div{padding:3px;border-radius:8px;background:#ffffffe0;display:flex}
+.stage-row button{font-size:13px;padding:6px 15px;color:#34544c;border-radius:6px}
+.stage-row button[aria-pressed=true]{background:#265b4e;color:white}
+@media(max-width:760px){
+  .building-studio{padding:14px}
+  .studio-layout{grid-template-columns:minmax(0,1fr);gap:14px}
+  .studio-preview-wrap{height:clamp(345px,48dvh,450px);min-height:0}
+  .studio-controls{display:flex}
+  .studio-components>div{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .studio-field-row{gap:6px}
+  .studio-field-row>label:has(input[type=color]){flex:.55}
+  .studio-components label,.studio-footer>span,.studio-note{font-size:12px}
+  .studio-footer{margin-top:12px;padding-top:12px}
+  .studio-footer button{font-size:13px}
+  #studio-preview{top:54px;bottom:87px}
+  .stage-row{bottom:49px}
+  .studio-price{bottom:10px;padding-top:7px}
+}
+
+.pigments{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;padding:2px}
+.pigments button{background:var(--pigment);border-radius:5px;height:25px;border:1px solid #344d4621}
+.pigments button[aria-pressed=true]{outline:2px solid #27584c;outline-offset:2px}
+.pigments button:hover{box-shadow:inset 0 0 0 2px #ffffff90}
+@media(max-height:800px) and (min-width:761px){
+  .building-studio{padding:16px 20px}
+  .studio-controls{gap:8px}
+  .studio-header{margin-bottom:11px}
+  .studio-footer{margin-top:11px;padding-top:10px}
+}
+
+/* Fade just the shadow catcher outside the model's 4% framing margin. */
+#studio-preview canvas{
+  mask-image:linear-gradient(to right,transparent,#000 4%,#000 96%,transparent),linear-gradient(to bottom,transparent,#000 4%,#000 96%,transparent);
+  mask-composite:intersect;
+}

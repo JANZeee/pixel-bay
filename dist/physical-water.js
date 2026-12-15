@@ -107,7 +107,7 @@ const fragmentShader = /* glsl */ `
                               + 0.025 * sin(vWaterWorld.z * 8.3 - vWaterWorld.x * 3.1);
     // Submerged dark stone/silt: a bright tan bed previously overwhelmed the
     // scattering colour in every shallow tile and made the river look beige.
-    vec3 bedAlbedo = vec3(0.065, 0.090, 0.082) * bedVariation;
+    vec3 bedAlbedo = vec3(0.045, 0.135, 0.155) * bedVariation;
     vec3 riverBody = mix(baseColor, bedAlbedo, transmission);
     vec3 illumination = skyColor * 0.42 + sunColor * (NoL * shadow * 0.13);
     riverBody *= illumination + vec3(0.12);
@@ -248,7 +248,7 @@ export class PhysicalWater {
         sunDirection: { value: new THREE.Vector3(-0.55, 0.78, -0.3).normalize() },
         sunColor: { value: new THREE.Color('#fff0d8').multiplyScalar(2.4) },
         skyColor: { value: new THREE.Color('#adc4cc') },
-        baseColor: { value: new THREE.Color('#155768') }
+        baseColor: { value: new THREE.Color('#156982') }
       }
     ]);
     // Bind the live attachment after cloning only the scalar/light uniforms.
