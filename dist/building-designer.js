@@ -1,7 +1,9 @@
-import { finishes } from './catalog.js?v=20261215-art2';
-import { clad, glaze } from './facade-surfaces.js?v=20261215-art2';
+import {buildAssembly} from './assembly-model.js?v=20261215-street3';
+import {validPlan,copyPlan,heightOf} from './assembly.js?v=20261215-street3';
+import { finishes,canAssemble } from './catalog.js?v=20261215-street3';
+import { clad, glaze } from './facade-surfaces.js?v=20261215-street3';
 import * as THREE from './vendor/three.module.js';
-import { createBuilding, createTree } from './voxels.js?v=20261215-art2';
+import { createBuilding, createTree } from './voxels.js?v=20261215-street3';
 
 // The editor and city use this same factory. All dimensions are city tiles;
 // floors change real geometry, and every accessory stays inside the plot.
@@ -147,16 +149,17 @@ function batch(group) {
 
 function cleanDesign(input = {}) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) input = {};
+  const plan=canAssemble(input.catalogId)&&validPlan(input.plan)?copyPlan(input.plan):null;
   const components = {};
-  for (const name of ['garden', 'wall', 'garage', 'pool', 'terrace', 'solar']) components[name] = Boolean(input.components?.[name]);
+  for (const name of ['garden', 'wall', 'garage', 'pool', 'terrace', 'solar']) components[name] = !plan&&Boolean(input.components?.[name]);
   const integer = (value, fallback, max) => Math.min(max, Math.max(1, Number.isFinite(Number(value)) ? Math.round(Number(value)) : fallback));
   return {
-    ...finishes(input),
+    ...finishes(input), ...(plan?{plan}:{}),
     catalogId: typeof input.catalogId === 'string' ? ({ resvilla: 'villa', commshop: 'shop' }[input.catalogId] || input.catalogId) : 'villa',
     style: Object.hasOwn(STYLES,input.style) ? input.style : 'modern',
     color: typeof input.color === 'string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(input.color) ? input.color : '#b8b4a6',
     roof: ['flat', 'pitched', 'garden'].includes(input.roof) ? input.roof : 'flat',
-    floors: integer(input.floors, 1, 12), width: integer(input.width, 1, 3), depth: integer(input.depth, 1, 3),
+    floors: plan?heightOf(plan):integer(input.floors, 1, 12), width: integer(input.width, 1, 3), depth: integer(input.depth, 1, 3),
     rotation: ((Number.isFinite(Number(input.rotation)) ? Math.round(Number(input.rotation)) : 0) % 4 + 4) % 4,
     components,
   };
@@ -698,7 +701,8 @@ export function createDesignedBuilding(input, level = 1, variant = 0) {
     fallback.position.y = 0.05;
     architecture.add(fallback);
     top = size.y * scale + 0.05;
-  } else if (park) top = makePark(architecture, design, s, w, d, safeVariant);
+  } else if(design.plan)buildAssembly(architecture,design,s,safeVariant,{box,tree,windowGlow});
+  else if (park) top = makePark(architecture, design, s, w, d, safeVariant);
   else if (design.catalogId === 'stadium') top = makeStadium(architecture, design, s, w, d);
   else top = makeArchitecture(architecture, design, s, w, d, safeVariant);
   if (design.components.solar) accessories(architecture, { ...design, components: { solar: true } }, s, w, d, top, safeVariant);

@@ -1,3 +1,5 @@
+import {entrance} from './assembly.js?v=20261215-street3';
+import {facing} from './streets.js?v=20261215-street3';
 import * as THREE from './vendor/three.module.js';
 
 // Cache diffuse irradiance from the whole street network in a ground-plane
@@ -20,13 +22,20 @@ export function createStreetLighting(size){
   }
   return {
     map,night,size,
-    rebuild(lamps,buildings){
+    rebuild(lamps,buildings,city){
       bytes.fill(0);
       for(const l of lamps)add(l.x,l.z,.59,.78);
       for(const c of buildings)if(c.connected&&(c.type==='commercial'||c.type==='residential')){
         const d=c.design,odd=d?.rotation%2,w=(odd?d.depth:d?.width)||1,h=(odd?d.width:d?.depth)||1;
         const commercial=c.type==='commercial';
         for(let i=0;i<w;i++)for(let j=0;j<h;j++)add(c.x+i,c.z+j,commercial?.64:.53,commercial?.46:.18);
+        // Project a small pool onto the pavement in front of the actual
+        // entrance. Rotate local +Z just like the model in the city batch.
+        const turn=d?.rotation??(city?facing(city,c):0);
+        const fx=[0,1,0,-1][turn],fz=[1,0,-1,0][turn];
+        const offset=d?.plan?(entrance(d.plan)%3-1)*.268*d.width:0;
+        const front=(d?.depth||1)/2+.04;
+        add(c.x+(w-1)/2+fx*front+fz*offset,c.z+(h-1)/2+fz*front-fx*offset,.285,commercial?.58:.25);
       }
       map.needsUpdate=true;
     }

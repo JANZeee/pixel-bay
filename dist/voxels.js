@@ -1,4 +1,4 @@
-import { glaze } from './facade-surfaces.js?v=20261215-art2';
+import { glaze } from './facade-surfaces.js?v=20261215-street3';
 import * as THREE from './vendor/three.module.js';
 
 // All dimensions are in city tiles. Shared geometry and instanced colour batches
@@ -128,14 +128,14 @@ function mat(color, windowGroup = 0) {
   return materials.get(key);
 }
 
-function box(parent, color, x, y, z, width, height, depth) {
+function box(parent, color, x, y, z, width, height, depth, fixedLight = null) {
   let windowGroup = 0;
   if (surfaces.get(color) === 'glass' && parent.name !== 'car' && color !== P.water) {
     const seed = (Math.round(x * 1000) * 31 + Math.round(y * 1000) * 17 + Math.round(z * 1000) * 13 + (parent.userData.variant || 0) * 7) | 0;
     const index = Math.abs(Math.imul(seed ^ seed >>> 16, 1103515245)) % 7;
     windowGroup = index === 0 || index === 2 ? 1 : index === 5 ? 2 : 0;
   }
-  const mesh = new THREE.Mesh(CUBE, mat(color, windowGroup));
+  const mesh = new THREE.Mesh(CUBE, mat(color, fixedLight ?? windowGroup));
   mesh.position.set(x, y, z);
   mesh.scale.set(width, height, depth);
   mesh.castShadow = true;
@@ -287,10 +287,25 @@ function commercial(group, level, variant) {
   const floors = level <= 1 ? 1 : level === 2 ? 3 : 5;
   const body = pick([P.ivory, P.blue, P.mint, P.cream], variant);
   box(group, body, 0, 0.06 + height / 2, -0.035, 0.72, height, 0.64);
-  box(group, P.darkGlass, 0, 0.2, 0.293, 0.61, 0.24, 0.014);
-  box(group, P.white, 0, 0.2, 0.307, 0.035, 0.25, 0.02);
-  box(group, P.white, -0.21, 0.2, 0.307, 0.022, 0.25, 0.02);
-  box(group, P.white, 0.21, 0.2, 0.307, 0.022, 0.25, 0.02);
+  box(group, P.darkGlass, 0, 0.2, 0.293, 0.61, 0.24, 0.014, 2);
+  // Recessed doors between two display cases. Keep fittings behind the
+  // awning edge, leaving the approach from the sidewalk open.
+  box(group,P.glass,0,.176,.305,.157,.212,.012,2);
+  box(group,P.charcoal,0,.274,.314,.615,.014,.021);
+  box(group,P.charcoal,0,.165,.315,.01,.209,.016);
+  box(group,P.pavement,0,.066,.362,.187,.019,.133);
+  const goods=[P.coral,P.yellow,P.blue,P.ivory,P.leafLight];
+  for(const s of [-1,1]){
+    box(group,P.ivory,s*.087,.189,.311,.018,.254,.027);
+    box(group,P.lamp,s*.019,.168,.329,.008,.047,.01);
+    box(group,P.trunk,s*.201,.109,.323,.207,.059,.046);
+    box(group,P.cream,s*.201,.141,.326,.212,.009,.049);
+    for(let j=0;j<4;j++){
+      const h=.029+((j+variant+(s+1))%3)*.012;
+      box(group,goods[(variant+j+s+1)%5],s*(.131+j*.046),.146+h/2,.32,.035,h,.028);
+    }
+    box(group,P.lamp,s*.201,.303,.356,.194,.018,.032);
+  }
   sideWindows(group, [-0.23, -0.02, 0.19], floors, 0.22, 0.215, 0.367, 0.155, 0.145, P.glass);
   sideWindows(group,[-.246,-.035,.176],floors,.22,.215,-.367,.16,.145,P.darkGlass);
   frontWindows(group,[-.229,0,.229],floors,.22,.215,-.362,.16,.146,P.darkGlass);
@@ -318,8 +333,10 @@ function commercial(group, level, variant) {
   box(group,P.lamp,0,height+.072,-.391,.46,.016,.01);
   // A tiny physical sign avoids illegible texture-based signage at city scale.
   box(group, awning, -0.16, height + 0.185, 0.14, 0.27, 0.15, 0.055);
-  box(group, P.ivory, -0.16, height + 0.185, 0.171, 0.17, 0.035, 0.012);
-  box(group, P.trunk, 0.29, 0.095, 0.385, 0.17, 0.035, 0.07);
+  box(group, P.lamp, -0.16, height + 0.185, 0.171, 0.17, 0.035, 0.012);
+  box(group,P.trunk,.29,.094,.398,.17,.093,.073);
+  box(group,P.leaf,.29,.154,.398,.158,.052,.071);
+  for(let i=-1;i<=1;i++)box(group,i?P.ivory:P.coral,.29+i*.046,.185,.398,.032,.027,.032);
 }
 
 function industrial(group, level, variant) {

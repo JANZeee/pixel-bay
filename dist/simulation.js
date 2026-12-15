@@ -1,7 +1,8 @@
-import {network, validLines, previewLine} from './transit.js?v=20261215-art2';
-import { COMMISSIONS, emptyCommissions, validCommissions, commissionMetrics, commissionRequirements, advanceCommission } from './commissions.js?v=20261215-art2';
+import {floorFactor,planStats} from './assembly.js?v=20261215-street3';
+import {network, validLines, previewLine} from './transit.js?v=20261215-street3';
+import { COMMISSIONS, emptyCommissions, validCommissions, commissionMetrics, commissionRequirements, advanceCommission } from './commissions.js?v=20261215-street3';
 /** Deterministic city simulation: UI-independent, validated saves and reversible edits. */
-import { BUILDINGS, sanitizeDesign, designCost, getBuilding } from './catalog.js?v=20261215-art2';
+import { BUILDINGS, sanitizeDesign, designCost, getBuilding } from './catalog.js?v=20261215-street3';
 export const SIZE = 32;
 const PUBLIC_IDS = ['school', 'hospital', 'fire', 'police', 'library', 'stadium'];
 export const TYPES = Object.freeze({
@@ -54,13 +55,14 @@ function utilityUse(cell, kind, population = cell.population || 0) {
   let amount;
   if (kind === 'power') {
     amount = cell.type === 'residential' ? 3 * area + Math.ceil(population * 0.12)
-      : cell.type === 'commercial' ? 7 * (cell.design ? area * (0.7 + cell.design.floors * 0.3) : cell.level)
+      : cell.type === 'commercial' ? 7 * (cell.design ? area * floorFactor(cell.design,.3) : cell.level)
       : cell.type === 'industrial' ? 16 * cell.level : cell.type === 'park' ? area
       : cell.type === 'water' ? 12 : cell.type === 'power' ? 0 : Math.max(3, Math.ceil((meta.serviceCapacity || 80) / 40));
+    if(cell.design?.plan)amount*=1-.15*planStats(cell.design.plan).solar;
     if (cell.design?.components.solar) amount *= 0.85;
   } else {
     amount = cell.type === 'residential' ? 2 * area + Math.ceil(population * 0.1)
-      : cell.type === 'commercial' ? 4 * (cell.design ? area * (0.7 + cell.design.floors * 0.3) : cell.level)
+      : cell.type === 'commercial' ? 4 * (cell.design ? area * floorFactor(cell.design,.3) : cell.level)
       : cell.type === 'industrial' ? 8 * cell.level : cell.type === 'park' ? area
       : cell.type === 'power' ? 8 : cell.type === 'water' ? 0 : Math.max(2, Math.ceil((meta.serviceCapacity || 80) / 60));
     if (cell.design?.components.pool) amount += 3 * area;
@@ -68,8 +70,9 @@ function utilityUse(cell, kind, population = cell.population || 0) {
   return Math.ceil(amount);
 }
 function validDesign(value) {
-  if (!cleanKeys(value, ['catalogId', 'style', 'color', 'cladding', 'windows', 'roof', 'floors', 'width', 'depth', 'rotation', 'components']) || !Object.hasOwn(BUILDINGS, value.catalogId)) return false;
+  if (!cleanKeys(value, ['catalogId', 'style', 'color', 'cladding', 'windows', 'plan', 'roof', 'floors', 'width', 'depth', 'rotation', 'components']) || !Object.hasOwn(BUILDINGS, value.catalogId)) return false;
   const normalized = sanitizeDesign(value);
+  if(Object.hasOwn(value,'plan')&&(!normalized.plan||Object.values(value.components||{}).some(Boolean)))return false;
   if (!['catalogId', 'style', 'roof', 'floors', 'width', 'depth', 'rotation'].every(key => value[key] === normalized[key])) return false;
   for(const key of ['cladding','windows']) if(Object.hasOwn(value,key)&&value[key]!==normalized[key])return false;
   if (typeof value.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(value.color)) return false;

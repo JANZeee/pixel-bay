@@ -123,3 +123,56 @@
   mask-image:linear-gradient(to right,transparent,#000 4%,#000 96%,transparent),linear-gradient(to bottom,transparent,#000 4%,#000 96%,transparent);
   mask-composite:intersect;
 }
+
+/* Room palette and layer editor share the model preview and blueprint actions. */
+.assembly-switch,.asm-modes{display:flex;background:#e5ebe1;border-radius:8px;padding:3px;gap:3px}
+.assembly-switch button,.asm-modes button{flex:1;color:#53665c;padding:7px;border-radius:6px;font-size:14px}
+.assembly-switch button[aria-pressed=true],.asm-modes button[aria-pressed=true]{color:white;background:#286253;font-weight:600}
+.assembly-switch button:disabled,.assembler button:disabled{opacity:.46;cursor:default}
+.assembler,.assembling .studio-controls>label:not(.studio-kind),.assembling .studio-components,.assembling .studio-note,.assembling:not(.show-finishes) .studio-field-row,.assembling:not(.show-finishes) .pigments,.assembling #design-roof,.assembling label:has(#design-roof){display:none}
+.assembling .assembler{display:grid;gap:10px}
+.assembling .studio-preview-wrap{position:sticky;top:0;align-self:start;width:100%;height:clamp(440px,65vh,620px)}
+.assembling .studio-controls{gap:10px}
+.asm-row{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.asm-row button,.asm-brushes button{padding:7px 9px;border:1px solid #d4dfd2;border-radius:6px;font-size:13px;color:#39594b;background:#fffefa}
+.assembler button:not(:disabled):hover{border-color:#398572;box-shadow:0 0 0 1px #398572}
+.asm-row span,.asm-cut{font-size:13px;color:#506254}
+.asm-presets span,.asm-stats span{margin-right:auto}
+.asm-tools strong{font:600 15px var(--mono);min-width:43px;text-align:center}
+#copy-floor{margin-right:auto}
+.asm-work{display:grid;grid-template-columns:1.12fr 1fr;gap:14px;align-items:center}
+#asm-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,1fr);gap:4px;aspect-ratio:1;touch-action:none;user-select:none}
+#asm-board button{position:relative;background:var(--tile);font-size:13px;color:#fff;font-weight:600;border-radius:5px;border:1px solid #112b2314;box-shadow:inset 0 -4px #00000018;cursor:crosshair;padding:0}
+#asm-board span{pointer-events:none}
+#asm-board small{pointer-events:none;position:absolute;right:5px;top:3px;font:11px var(--mono);opacity:.9}
+#asm-board button.tile-empty{color:#668179;border:1px dashed #9fae9f;box-shadow:none;background:#ebf0e6;font-size:18px}
+#asm-board button:focus-visible{outline:2px solid #eb993a;outline-offset:1px}
+.asm-front{text-align:center;font-size:12px;color:#688773;border-top:3px solid #689883;margin-top:5px;padding-top:3px;letter-spacing:4px}
+.tile-a,.tile-roof-f{--tile:#687968}.tile-w,.tile-roof-t{--tile:#976738}.tile-b,.tile-roof-p{--tile:#ad553b}.tile-l{--tile:#716586}.tile-v{--tile:#426c83}.tile-roof-s{--tile:#2e4c69}.tile-roof-g{--tile:#41764d}.tile-erase{--tile:#eee4dc}
+.asm-brushes:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
+.asm-brushes button{padding:10px 3px;display:flex;align-items:center;justify-content:center;gap:6px}
+.asm-brushes i{width:13px;height:13px;border-radius:3px;background:var(--tile);box-shadow:inset 0 -3px #0002}
+.asm-brushes button[aria-pressed=true]{background:#dfede1;border-color:#24634b;color:#194736;font-weight:bold}
+.assembler .asm-cut{flex-direction:row;align-items:center;gap:6px;accent-color:#286253}
+#asm-tip{color:#4b675e;font-size:13px;line-height:1.5}
+.asm-stats{border-top:1px solid #dae3d9;padding-top:9px}
+.asm-stats span{font-size:14px;font-weight:bold;color:#1d5b48}
+@media(max-width:760px){
+ .assembling .studio-preview-wrap{position:relative;height:345px}
+ .asm-work{gap:9px}.asm-row button,.asm-brushes button{font-size:12px;padding:6px 5px}
+ .asm-brushes i{width:10px;height:10px}
+ #asm-board button{font-size:12px}
+ #asm-board small{font-size:10px;right:3px;top:1px}
+ .asm-brushes:not([hidden]){margin:7px 0;gap:4px}
+ .asm-row{gap:4px}
+}
+
+#near-controls{display:none}
+.street-view .topbar,.street-view .left-panel,.street-view .right-panel,.street-view .bottom-left,.street-view .minimap,.street-view .world-caption,.street-view .city-command-bar,.street-view .build-dock,.street-view .commission-tracker{display:none!important}
+.street-view #near-controls{display:flex;align-items:center;gap:6px;position:absolute;left:50%;bottom:24px;transform:translateX(-50%);padding:6px;white-space:nowrap;z-index:4}
+#near-controls button{font-size:14px;border-radius:7px;padding:9px 14px;color:#234d41;background:#e6eddf}
+#near-controls #near-exit{background:#255543;color:#fff}
+#near-controls button:hover{filter:brightness(.91)}
+#near-controls kbd{opacity:.74;margin-left:3px}
+#near-controls span{font-size:13px;padding:0 10px;color:#53675d}
+@media(max-width:680px){#near-controls span{display:none}}

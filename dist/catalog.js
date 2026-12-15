@@ -1,3 +1,4 @@
+import {validPlan,copyPlan,heightOf,planStats,floorFactor} from './assembly.js?v=20261215-street3';
 /** Functional building catalog shared by the studio, renderer and simulation. */
 const entry = (id, name, category, baseType, cost, maintenance, jobs, capacity, floors, description, extra = {}) =>
   Object.freeze({ id, name, category, baseType, description, cost, maintenance, jobs, capacity, floors, width: 1, depth: 1, ...extra });
@@ -41,17 +42,22 @@ export function finishes(source){
   const option=(options,key)=>typeof key==='string'&&Object.hasOwn(options,key)?key:'auto';
   return {cladding:option(CLADDING,source.cladding),windows:option(WINDOWS,source.windows)};
 }
+export function canAssemble(id){
+  return ['residential','commercial'].includes(BUILDINGS[id]?.category);
+}
+
 export function sanitizeDesign(input = {}) {
   const source = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
   const catalogId = Object.prototype.hasOwnProperty.call(BUILDINGS, source.catalogId) ? source.catalogId : 'villa';
   const meta = BUILDINGS[catalogId];
+  const plan=canAssemble(catalogId)&&validPlan(source.plan)?copyPlan(source.plan):null;
   const components = {};
-  COMPONENTS.forEach(key => { components[key] = source.components?.[key] === true; });
+  COMPONENTS.forEach(key => { components[key] = !plan && source.components?.[key] === true; });
   return {
-    catalogId, ...finishes(source), style: STYLE_IDS.has(source.style) ? source.style : 'modern',
+    catalogId, ...(plan?{plan}:{}), ...finishes(source), style: STYLE_IDS.has(source.style) ? source.style : 'modern',
     color: typeof source.color === 'string' && /^#[0-9a-f]{6}$/i.test(source.color) ? source.color.toLowerCase() : '#d9cfad',
-    roof: ['flat', 'pitched', 'garden'].includes(source.roof) ? source.roof : 'flat',
-    floors: boundedInt(source.floors, 1, 12, meta.floors),
+    roof: !plan&&['flat', 'pitched', 'garden'].includes(source.roof) ? source.roof : 'flat',
+    floors: plan?heightOf(plan):boundedInt(source.floors, 1, 12, meta.floors),
     width: boundedInt(source.width, 1, 3, meta.width), depth: boundedInt(source.depth, 1, 3, meta.depth),
     rotation: boundedInt(source.rotation, 0, 3, 0), components,
   };
@@ -60,6 +66,10 @@ export function sanitizeDesign(input = {}) {
 export function designCost(input) {
   const design = sanitizeDesign(input);
   const area = design.width * design.depth;
+  if(design.plan){
+    const units=floorFactor(design,.16);
+    return Math.round(area*(BUILDINGS[design.catalogId].cost*(.30+.70*units)+planStats(design.plan).extras));
+  }
   const additions = { garden: 25, wall: 20, garage: 45, pool: 80, terrace: 40, solar: 75 };
   const components = Object.entries(additions).reduce((sum, [key, value]) => sum + (design.components[key] ? value : 0), 0);
   return Math.round((BUILDINGS[design.catalogId].cost * (1 + (design.floors - 1) * 0.16) + components + (design.roof === 'garden' ? 50 : design.roof === 'pitched' ? 15 : 0)) * area);
@@ -82,11 +92,11 @@ export function getBuilding(cell) {
     const design = sanitizeDesign(cell.design), source = BUILDINGS[design.catalogId], area = design.width * design.depth;
     return {
       ...source, design, cost: designCost(design), floors: design.floors, width: design.width, depth: design.depth,
-      capacity: Math.round(source.capacity * area * (0.55 + design.floors * 0.45) * (1 + (level - 1) * 0.3)),
-      jobs: Math.round(source.jobs * area * (0.7 + design.floors * 0.3) * (1 + (level - 1) * 0.25)),
-      maintenance: Math.round(source.maintenance * area * (0.65 + design.floors * 0.35) * (1 + (level - 1) * 0.3) * 10) / 10,
+      capacity: Math.round(source.capacity * area * floorFactor(design,.45) * (1 + (level - 1) * 0.3)),
+      jobs: Math.round(source.jobs * area * floorFactor(design,.3) * (1 + (level - 1) * 0.25)),
+      maintenance: Math.round(source.maintenance * area * floorFactor(design,.35) * (1 + (level - 1) * 0.3) * 10) / 10,
       radius: source.radius ? Math.min(14, source.radius + Math.floor(Math.sqrt(area) - 1) + level - 1) : undefined,
-      serviceCapacity: source.serviceCapacity ? Math.round(source.serviceCapacity * area * (0.8 + design.floors * 0.2) * (1 + (level - 1) * 0.35)) : undefined,
+      serviceCapacity: source.serviceCapacity ? Math.round(source.serviceCapacity * area * floorFactor(design,.2) * (1 + (level - 1) * 0.35)) : undefined,
     };
   }
   const source = LEGACY[cell.type] || BUILDINGS[cell.type];
