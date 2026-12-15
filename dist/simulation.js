@@ -1,6 +1,7 @@
-import { COMMISSIONS, emptyCommissions, validCommissions, commissionMetrics, commissionRequirements, advanceCommission } from './commissions.js?v=20261121-quests2';
+import {network, validLines, previewLine} from './transit.js?v=20261215-bus1';
+import { COMMISSIONS, emptyCommissions, validCommissions, commissionMetrics, commissionRequirements, advanceCommission } from './commissions.js?v=20261215-bus1';
 /** Deterministic city simulation: UI-independent, validated saves and reversible edits. */
-import { BUILDINGS, sanitizeDesign, designCost, getBuilding } from './catalog.js?v=20261121-quests2';
+import { BUILDINGS, sanitizeDesign, designCost, getBuilding } from './catalog.js?v=20261215-bus1';
 export const SIZE = 32;
 const PUBLIC_IDS = ['school', 'hospital', 'fire', 'police', 'library', 'stadium'];
 export const TYPES = Object.freeze({
@@ -78,8 +79,10 @@ function validateState(input) {
   try {
     if (typeof input === 'string' && input.length > 2000000) return null;
     const data = typeof input === 'string' ? JSON.parse(input) : input;
-    if (!cleanKeys(data, ['version', 'size', 'money', 'day', 'tax', 'speed', 'milestone', 'cells', 'commissions']) || ![1, 2].includes(data.version) || data.size !== SIZE) return null;
+    if (!cleanKeys(data, ['version', 'size', 'money', 'day', 'tax', 'speed', 'milestone', 'cells', 'commissions', 'lines']) || ![1, 2].includes(data.version) || data.size !== SIZE) return null;
     if (!finite(data.money, -1000000000, 1000000000) || !integer(data.day, 1, 1000000) || !integer(data.tax, 1, 20) || ![1, 2, 3].includes(data.speed) || !integer(data.milestone, 0, MILESTONES.length)) return null;
+    const lines = data.lines === undefined ? [] : data.lines;
+    if (!validLines(lines, SIZE)) return null;
     const commissions = data.commissions === undefined ? emptyCommissions() : data.commissions;
     if (!validCommissions(commissions, data.day)) return null;
     if (!Array.isArray(data.cells) || data.cells.length !== SIZE * SIZE) return null;
@@ -123,7 +126,7 @@ function validateState(input) {
       }
     }
     if (cells[17 * SIZE].terrain !== 'land') return null;
-    return { commissions: copy(commissions), cells, money: data.money, day: data.day, tax: data.tax, speed: data.speed, milestone: data.milestone };
+    return { lines: copy(lines).sort((a,b)=>a.slot-b.slot), commissions: copy(commissions), cells, money: data.money, day: data.day, tax: data.tax, speed: data.speed, milestone: data.milestone };
   } catch { return null; }
 }
 
@@ -150,6 +153,7 @@ export class CitySimulation {
     this.speed = 1;
     this.milestone = 0;
     this.commissions = emptyCommissions();
+    this.lines = [];
     this.lastMessage = '欢迎来到方寸湾！沿道路建设街区，让城市自然生长。';
     const put = (x, z, type, population = 0) => Object.assign(this.cell(x, z), { type, population });
     for (let x = 0; x < SIZE; x++) put(x, 17, 'road');
@@ -388,6 +392,9 @@ export class CitySimulation {
     this.roadCount = this.cells.filter(c => c.type === 'road').length; this.connectedRoads = queue.length;
     this.buildingCount = buildings.length; this.connectedBuildings = active.length;
     this.expenses = Math.round(this.roadCount * 0.2 + buildings.reduce((sum, c) => sum + getBuilding(c).maintenance, 0));
+    this.transit = network(this, this.lines);
+    this.income += this.transit.revenue;
+    this.expenses += this.transit.cost;
     this.netIncome = this.income - this.expenses;
     this.demand = {
       residential: Math.round(clamp((this.jobs - this.workers) * 0.5 + this.happiness * 0.5 - (1 - serviceRatio) * 100, 0, 100)),
@@ -451,6 +458,25 @@ export class CitySimulation {
       landValue: this.landValue, tourists: this.tourists,
     };
   }
+  setBusLine(slot, input) {
+    const existing = this.lines.find(l=>l.slot===slot);
+    if (input===null) {
+      if (!existing) return fail('没有可撤销的线路。');
+      this.lines = this.lines.filter(l=>l.slot!==slot);
+      this.lastMessage = '线路已撤销，建设费不退还。';
+    } else {
+      if (!validLines([input],SIZE) || input.slot!==slot) return fail('请选择 2 至 8 个不同车站，并检查班次和票价。');
+      const {setup, lines, route} = previewLine(this,copy(input));
+      const unchanged = existing && String(existing.stops)===String(input.stops);
+      if (!route.path.length && !unchanged) return fail('请把车站设在接入城市入口的道路上。');
+      if (setup>0 && this.money<setup) return fail('资金不足，无法支付线路建设费。');
+      this.money -= setup;
+      this.lines = lines;
+      this.lastMessage = '公交线路已保存。';
+    }
+    this.recompute(); this.revision++; this.save();
+    return {ok:true,changed:true,message:this.lastMessage};
+  }
   commissionBoard() {
     const state=this.commissions,m=commissionMetrics(this);
     return COMMISSIONS.map(p=>{
@@ -478,7 +504,7 @@ export class CitySimulation {
     this.recompute();this.revision++;this.save();return {ok:true,changed:true,message:this.lastMessage};
   }
   exportState() {
-    return { version: 2, commissions: copy(this.commissions), size: SIZE, money: this.money, day: this.day, tax: this.tax, speed: [1, 2, 3].includes(this.speed) ? this.speed : 1, milestone: this.milestone, cells: this.cells.map(rawCell) };
+    return { version: 2, ...(this.lines.length ? { lines:copy(this.lines) } : {}), commissions: copy(this.commissions), size: SIZE, money: this.money, day: this.day, tax: this.tax, speed: [1, 2, 3].includes(this.speed) ? this.speed : 1, milestone: this.milestone, cells: this.cells.map(rawCell) };
   }
   importState(input) {
     const valid = validateState(input);

@@ -14,3 +14,54 @@
 
 /* Commission board is a paused planning surface; the tracker remains in the city. */
 .modal.commission-modal{width:960px;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);overflow:auto;padding:28px}.commissions{font-size:16px;line-height:1.65;color:#34483d}.commissions>p{font-size:16px;color:#52644f}.commission-summary{font-size:14px;padding:12px;background:#e6eddc;border-radius:8px;margin:16px 0}.commission-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.commission-card{border:1px solid #cdd8c2;border-radius:12px;padding:18px;background:#f7f9f2}.commission-card.is-active{border:2px solid #587b5b;padding:17px}.commission-tag{font-size:13px;color:#536e4c}.commission-card h3{font-size:20px;margin:9px 0;display:flex;justify-content:space-between;gap:8px}.commission-card h3 span{font-size:17px;color:#7b6030}.commission-card p{font-size:14px;line-height:1.6;color:#52644f}.commission-card ul{padding:0;list-style:none;margin:14px 0}.commission-card li{display:flex;justify-content:space-between;gap:12px;font-size:14px;border-bottom:1px solid #e1e7d9;padding:5px 0}.commission-card li b{white-space:nowrap;font-weight:500}.commission-card button{width:100%;padding:11px;border-radius:6px;background:#45674b;color:white;font-size:15px}.commission-card button:disabled{background:#e1e7d9;color:#5c6855;cursor:default}.commission-streak{font-size:14px;font-weight:600;margin:12px 0}.commission-footnote{font-size:14px!important}.commission-tracker{position:absolute;left:50%;transform:translateX(-50%);top:124px;z-index:11;padding:11px 16px;font-size:14px;color:#35553c;max-width:calc(100vw - 32px);white-space:normal;box-shadow:0 4px 20px #253b3020}.commission-tracker:focus-visible,.commission-card button:focus-visible{outline:3px solid #a67c39;outline-offset:3px}@media(max-width:760px){.commission-grid{grid-template-columns:1fr}.modal.commission-modal{padding:22px 16px}.commission-tracker{top:88px;left:10px;transform:none;max-width:calc(100vw - 20px)}.traffic-open .commission-tracker{display:none}}
+
+/* Public transport planning */
+#bus-btn,#bus-manage{background:#d9ece3;color:#15554c;font-weight:600}
+.bus-live-panel{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:14px;margin:12px 0}
+.bus-live-panel button{padding:8px;border-radius:6px}
+.bus-live-panel p{width:100%;font-size:13px;line-height:1.6;color:#415e55}
+.bus-live-panel input,.bus-control input{accent-color:#146b60}
+.modal.bus-modal{width:1020px;max-height:calc(100dvh - 28px);padding:24px;background:#fafbf7;color:#203e38}
+.bus-modal h2{margin:3px 0 16px;font-size:25px}
+.bus-modal .section-eyebrow{display:none}
+.bus-modal .modal-close{color:#36514b}
+.bus-layout{display:grid;grid-template-columns:minmax(0,1.28fr) minmax(352px,1fr);align-items:start;gap:24px;font-size:16px}
+.bus-map-pane{padding:14px;background:#edf2e9;border-radius:12px}
+.bus-map-heading,.bus-row,.bus-actions,.bus-options,#bus-tabs,.bus-legend{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.bus-map-heading{margin-bottom:12px;font-size:15px}.bus-map-heading span{font-size:13px}
+#bus-map{display:block;width:100%;height:auto;stroke:none;aspect-ratio:1;cursor:crosshair;overflow:visible;border-radius:6px;touch-action:manipulation}
+.bus-legend{font-size:13px;margin-top:14px;flex-wrap:wrap}
+.bus-legend i{display:inline-block;width:11px;height:11px;border-radius:3px;border:1px solid #28413522;margin-right:4px}
+.bus-control{min-width:0}.bus-control button{font-size:14px;border-radius:7px;padding:9px;background:#e9eee7}
+.bus-control button:disabled{opacity:.48;cursor:default}
+.bus-control button:not(:disabled):hover{filter:brightness(.94)}
+.bus-control button:focus-visible,#bus-map:focus-visible{outline:3px solid #b88139}
+#bus-tabs button{flex:1;background:#f2f4ef;border:1px solid #e0e6df;color:var(--line);padding:10px 4px}
+#bus-tabs button[aria-pressed=true]{border-color:var(--line);background:color-mix(in srgb,var(--line) 9%,white)}
+#bus-tabs b{display:flex;gap:6px;align-items:center;justify-content:center;font-size:16px}
+#bus-tabs small{display:block;color:#495d55;font-size:13px;margin-top:4px}
+.bus-row{margin:12px 0;font-size:15px}.bus-row>strong:first-child{margin-right:auto}
+#bus-suggest{color:#005b50;background:#d9ece3}
+#bus-stops{display:flex;gap:4px;flex-wrap:wrap}
+#bus-stops button{font-size:13px;padding:6px;color:var(--line);background:white;border:1px solid #cddcd4}
+#bus-tip{min-height:45px;font-size:14px;line-height:1.6;color:#415f53;padding:6px 0}
+.bus-options button{min-width:46px;background:#eef1ea}
+.bus-options button[aria-pressed=true],#bus-save{background:#16695c;color:white}
+#bus-enabled{width:20px;height:20px}
+.bus-results{padding:12px 16px;border-radius:10px;background:#e6f1ea}
+.bus-results .bus-row{margin:4px 0 9px;flex-wrap:wrap}
+.bus-results b{font-size:21px;color:#146b60}.bus-results .deficit,#bus-delete,#bus-remove{color:#a33622}
+.bus-network{border-top:1px solid #bacfc4;padding-top:10px;font-size:14px}
+.bus-actions{margin-top:14px}#bus-save{flex:1;padding:13px;font-weight:600;font-size:16px}
+.bus-control details,#bus-confirm{font-size:14px;margin-top:12px;line-height:1.6}
+.bus-control summary{cursor:pointer}.bus-control details p{font-size:14px;color:#37584c}
+@media(max-width:850px){
+ .modal-backdrop:has(.bus-modal){padding:8px}
+ .modal.bus-modal{padding:16px;max-width:100%;max-height:calc(100dvh - 16px)}
+ .bus-layout{display:block}.bus-map-pane{max-width:440px;margin:auto;padding:9px}
+ .bus-control{max-width:480px;margin:14px auto 0}
+ .bus-control button{padding:9px 6px}
+ .bus-options button{min-width:40px}
+ .bus-row{flex-wrap:wrap;font-size:14px}
+ #bus-tabs b{font-size:14px}.bus-map-heading{margin-bottom:6px}.bus-legend{margin-top:8px}
+}

@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
-import { BUILDINGS, STYLES, sanitizeDesign, designCost, getBuilding } from './catalog.js?v=20261121-quests2';
-import { createDesignedBuilding, disposeUnusedDesignerMaterials } from './building-designer.js?v=20261121-quests2';
+import { BUILDINGS, STYLES, sanitizeDesign, designCost, getBuilding } from './catalog.js?v=20261215-bus1';
+import { createDesignedBuilding, disposeUnusedDesignerMaterials } from './building-designer.js?v=20261215-bus1';
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clone=x=>JSON.parse(JSON.stringify(x));

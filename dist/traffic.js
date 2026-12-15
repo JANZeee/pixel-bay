@@ -88,6 +88,8 @@ export class TrafficSimulation {
     for(const car of this.vehicles)if(car.state!=='idle'&&(!alive.has(car.origin)||!alive.has(car.destination)))this.cancel(car);
     const population=this.homes.reduce((n,h)=>n+h.weight,0);
     this.targetCount=this.homes.length&&this.targets.length?Math.min(this.maxVehicles,Math.max(4,Math.ceil(population/24))):0;
+    // Let existing journeys finish as transit draws passengers away from cars.
+    if(this.targetCount && city.transit?.share) this.targetCount=Math.max(1, Math.round(this.targetCount*(1-city.transit.share)));
     return true;
   }
   route(start,goal) {
