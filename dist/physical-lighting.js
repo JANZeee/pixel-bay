@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import { Sky } from './vendor/Sky.js';
-import { setMaterialLighting } from './voxels.js?v=20261216-walk3';
+import { setMaterialLighting } from './voxels.js?v=life28';
 
 export const LIGHT_PRESETS = {
   morning: {label:'晨光',time:'08:30',hour:8.5,elevation:39,azimuth:104,color:'#fff0d9',power:3.6,ambient:.24,sky:'#b2c5cd',fog:'#b8c6c8',exposure:1.05,night:0,wetness:0,env:.48},

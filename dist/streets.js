@@ -1,4 +1,4 @@
-import {ROAD_SIDES,bridgeRails,roadSurface} from './scene-geometry.js?v=20261216-walk3';
+import {ROAD_SIDES,bridgeRails,roadSurface} from './scene-geometry.js?v=life28';
 
 const curb='#ccc5b3',paint='#e6e0c8',iron='#465653',wood='#aa7348',amber='#dbaa51';
 export function stopsFor(city){

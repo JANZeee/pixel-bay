@@ -1,4 +1,4 @@
-import { getBuilding } from './catalog.js?v=20261216-walk3';
+import { getBuilding } from './catalog.js?v=life28';
 
 export const COLORS = ['#007c73','#c44d2e','#7051b1'];
 export const HEADWAYS = [10, 20, 30];
@@ -46,9 +46,9 @@ function walk(c, stop) {
   const w=d?(turn?d.depth:d.width):1, h=d?(turn?d.width:d.depth):1;
   return Math.max(0,c.x-stop.x,stop.x-c.x-w+1)+Math.max(0,c.z-stop.z,stop.z-c.z-h+1);
 }
-function attraction(c) {
+function attraction(c,metaFor=getBuilding) {
   if (c.type==='park') return 12*c.level;
-  return Math.round(getBuilding(c).jobs*c.activity) + (c.serviceLoad||0)*0.2;
+  return Math.round(metaFor(c).jobs*c.activity) + (c.serviceLoad||0)*0.2;
 }
 function catchment(city) {
   return city.cells.filter(c=>c.connected && c.type && c.type!=='road' && !c.anchor);
@@ -73,14 +73,14 @@ export function suggestStops(city) {
     .sort((a,b)=>b.homes-a.homes)[0];
   return mid?.homes?[first.id,mid.id,end.id]:[first.id,end.id];
 }
-export function network(city, lines) {
+export function network(city, lines, metaFor=getBuilding) {
   const buildings=lines.length?catchment(city):[];
   const result=lines.map(line=>{
     const path=traceRoute(city.cells,line.stops);
     const status=!line.enabled?'paused':path.length<2?'broken':'running';
     const length=Math.max(0,path.length-1), runs=60/line.minutes;
     const destinations=line.stops.map(id=>buildings.reduce((n,b)=>
-      n+(walk(b,city.cells[id])<=WALK?attraction(b):0),0));
+      n+(walk(b,city.cells[id])<=WALK?attraction(b,metaFor):0),0));
     return {...line,path,status,length,destinations,capacity:runs*18,
       demand:0,coverage:0,riders:0,revenue:0,cost:status==='running'?Math.ceil(9+runs*(3+length*0.55)+line.stops.length*2):0};
   });

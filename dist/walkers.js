@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {roadSurface} from './scene-geometry.js?v=20261216-walk3';
+import {roadSurface} from './scene-geometry.js?v=life28';
 
 // One sampled walker per sidewalk interval. Intervals terminate before
 // crosswalks, bends, bridges and dead ends. No crossings or car-lane shortcuts.
@@ -73,13 +73,13 @@ export class Walkers{
     this.detail.instanceColor.needsUpdate=true;
     if(this.mesh.instanceColor)this.mesh.instanceColor.needsUpdate=true;
   }
-  update(delta,population,night,zoom,traffic,eye){
+  update(delta,population,night,zoom,traffic,eye,people=[]){
     this.clock+=delta;
-    const crossings=[];
+    const crossings=people.slice();
     if(traffic&&zoom>=1.15&&population>0){
       for(const [id,n] of traffic.nodes){
         if(n.walkEnabled)crossings.push(crossingPose(traffic,id,n));
-        if(crossings.length>=Math.min(32,population))break;
+        if(crossings.length-people.length>=Math.min(32,population))break;
       }
     }
     const count=zoom<1.15?0:Math.min(limit,this.tracks.length+crossings.length,Math.max(crossings.length,Math.ceil(population*(.32-.17*night))));
@@ -102,7 +102,8 @@ export class Walkers{
       root.position.set(t.horizontal?v:t.side,t.y,t.horizontal?t.side:v);
       root.rotation.y=(t.horizontal?Math.PI/2:0)+(u>.5?Math.PI:0);
       if(cross){root.position.set(cross.x,cross.y,cross.z);root.rotation.y=cross.yaw}
-      root.scale.setScalar(eye&&Math.hypot(root.position.x-eye.x,root.position.z-eye.z)<.11?0:.88+t.seed%5*.037);
+      const hide=i<people.length&&!cross||eye&&Math.hypot(root.position.x-eye.x,root.position.z-eye.z)<.11;
+      root.scale.setScalar(hide?0:.88+t.seed%5*.037);
       root.updateMatrix();
       const bob=.004*Math.abs(step);
       block(0,.102+bob,0,.052,.072,.035);

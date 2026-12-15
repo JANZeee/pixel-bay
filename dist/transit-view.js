@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {COLORS} from './transit.js?v=20261216-walk3';
+import {COLORS} from './transit.js?v=life28';
 
 // Rebuild only when a route changes. Markers are map symbols, outside the picking layer.
 export class TransitView {

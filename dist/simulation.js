@@ -1,9 +1,10 @@
-import {validRooms} from './rooms.js?v=20261216-walk3';
-import {floorFactor,planStats} from './assembly.js?v=20261216-walk3';
-import {network, validLines, previewLine} from './transit.js?v=20261216-walk3';
-import { COMMISSIONS, emptyCommissions, validCommissions, commissionMetrics, commissionRequirements, advanceCommission } from './commissions.js?v=20261216-walk3';
+import {buildLanwan} from './lanwan.js?v=life28';
+import {validRooms} from './rooms.js?v=life28';
+import {floorFactor,planStats} from './assembly.js?v=life28';
+import {network, validLines, previewLine} from './transit.js?v=life28';
+import { COMMISSIONS, emptyCommissions, validCommissions, commissionMetrics, commissionRequirements, advanceCommission } from './commissions.js?v=life28';
 /** Deterministic city simulation: UI-independent, validated saves and reversible edits. */
-import { BUILDINGS, sanitizeDesign, designCost, getBuilding } from './catalog.js?v=20261216-walk3';
+import { BUILDINGS, sanitizeDesign, designCost, getBuilding } from './catalog.js?v=life28';
 export const SIZE = 32;
 const PUBLIC_IDS = ['school', 'hospital', 'fire', 'police', 'library', 'stadium'];
 export const TYPES = Object.freeze({
@@ -52,8 +53,8 @@ function rawCell(cell) {
   if (cell.anchor) value.anchor = { x: cell.anchor.x, z: cell.anchor.z };
   return value;
 }
-function utilityUse(cell, kind, population = cell.population || 0) {
-  const meta = getBuilding(cell), area = (cell.design?.width || 1) * (cell.design?.depth || 1);
+function utilityUse(cell, kind, population = cell.population || 0, meta = getBuilding(cell)) {
+  const area = (cell.design?.width || 1) * (cell.design?.depth || 1);
   let amount;
   if (kind === 'power') {
     amount = cell.type === 'residential' ? 3 * area + Math.ceil(population * 0.12)
@@ -141,7 +142,9 @@ function validateState(input) {
 }
 
 export class CitySimulation {
-  constructor() {
+  constructor(scenario='') {
+    this.lanwan=scenario==='lanwan';
+    this.prefix=this.lanwan?'lanwan-':'';
     this.revision = 0; this.lastMessage = ''; this._undo = []; this._redo = [];
     this.loadedSave = this._load();
     if (!this.loadedSave) this._seed();
@@ -165,6 +168,7 @@ export class CitySimulation {
     this.commissions = emptyCommissions();
     this.lines = [];
     this.lastMessage = '欢迎来到方寸湾！沿道路建设街区，让城市自然生长。';
+    if(this.lanwan)return buildLanwan(this);
     const put = (x, z, type, population = 0) => Object.assign(this.cell(x, z), { type, population });
     for (let x = 0; x < SIZE; x++) put(x, 17, 'road');
     for (const x of [7, 12, 17]) for (let z = 7; z <= 26; z++) put(x, z, 'road');
@@ -342,15 +346,19 @@ export class CitySimulation {
       const next = this.cell(x, z); if (next?.type === 'road' && !next.connected) { next.connected = true; queue.push(next); }
     }
     const buildings = this.cells.filter(c => c.type && c.type !== 'road' && !c.anchor);
-    buildings.forEach(c => { c.connected = this._adjacentRoad(c); delete c.customers; delete c.guests; delete c.serviceLoad; const service=getBuilding(c).service; if(service==='retail')c.customers=0; if(service==='tourism')c.guests=0; if(SERVICES.includes(service))c.serviceLoad=0; });
+    // Cache normalized designs only within one accounting pass. Level changes,
+    // imports and blueprint edits are reflected on the next pass.
+    const metadata = new Map(buildings.map(c => [c, getBuilding(c)]));
+    const metaFor = c => metadata.get(c);
+    buildings.forEach(c => { c.connected = this._adjacentRoad(c); delete c.customers; delete c.guests; delete c.serviceLoad; const service=metaFor(c).service; if(service==='retail')c.customers=0; if(service==='tourism')c.guests=0; if(SERVICES.includes(service))c.serviceLoad=0; });
     const active = buildings.filter(c => c.connected), homes = buildings.filter(c => c.type === 'residential');
     const parks = active.filter(c => c.type === 'park'), industry = active.filter(c => c.type === 'industrial');
     this.population = homes.reduce((sum, c) => sum + c.population, 0);
-    this.housingCapacity = homes.reduce((sum, c) => sum + getBuilding(c).capacity, 0);
-    this.powerCapacity = active.reduce((sum, c) => sum + (c.type === 'power' ? getBuilding(c).capacity : 0), 0);
-    this.waterCapacity = active.reduce((sum, c) => sum + (c.type === 'water' ? getBuilding(c).capacity : 0), 0);
-    this.powerUsed = active.reduce((sum, c) => sum + utilityUse(c, 'power'), 0);
-    this.waterUsed = active.reduce((sum, c) => sum + utilityUse(c, 'water'), 0);
+    this.housingCapacity = homes.reduce((sum, c) => sum + metaFor(c).capacity, 0);
+    this.powerCapacity = active.reduce((sum, c) => sum + (c.type === 'power' ? metaFor(c).capacity : 0), 0);
+    this.waterCapacity = active.reduce((sum, c) => sum + (c.type === 'water' ? metaFor(c).capacity : 0), 0);
+    this.powerUsed = active.reduce((sum, c) => sum + utilityUse(c, 'power', undefined, metaFor(c)), 0);
+    this.waterUsed = active.reduce((sum, c) => sum + utilityUse(c, 'water', undefined, metaFor(c)), 0);
     this.powerRatio = this.powerUsed ? Math.min(1, this.powerCapacity / this.powerUsed) : 1;
     this.waterRatio = this.waterUsed ? Math.min(1, this.waterCapacity / this.waterUsed) : 1;
     const serviceRatio = Math.min(this.powerRatio, this.waterRatio);
@@ -358,7 +366,7 @@ export class CitySimulation {
     this.serviceCapacity = Object.fromEntries(SERVICES.map(key => [key, 0]));
     this.serviceUsage = Object.fromEntries(SERVICES.map(key => [key, 0]));
     for (const provider of active) {
-      const meta = getBuilding(provider), service = meta.service;
+      const meta = metaFor(provider), service = meta.service;
       if (!SERVICES.includes(service)) continue;
       const capacity = Math.floor(meta.serviceCapacity * serviceRatio), fraction = service === 'education' ? 0.24 : ['culture', 'recreation', 'leisure'].includes(service) ? 0.5 : 1;
       const covered = homes.filter(home => home.connected && distance(home, provider) <= meta.radius);
@@ -374,8 +382,8 @@ export class CitySimulation {
       const fraction = service === 'education' ? 0.24 : ['culture', 'recreation', 'leisure'].includes(service) ? 0.5 : 1;
       return [service, Math.round(homes.reduce((sum, home) => sum + home.population * home.coverage[service] * fraction, 0))];
     }));
-    const retailers = active.filter(c => c.design && getBuilding(c).service === 'retail');
-    const retailMeta = new Map(retailers.map(retailer => [retailer, getBuilding(retailer)]));
+    const retailers = active.filter(c => c.design && metaFor(c).service === 'retail');
+    const retailMeta = new Map(retailers.map(retailer => [retailer, metaFor(retailer)]));
     const retailCustomers = new Map(retailers.map(retailer => [retailer, 0]));
     for (const home of homes) {
       if (!home.connected || !home.population) continue;
@@ -389,15 +397,15 @@ export class CitySimulation {
       retailer.customers = Math.round(Math.min(customers, meta.serviceCapacity));
       retailer.activity = Math.min(1, customers / Math.max(1, meta.serviceCapacity * 0.55)) * serviceRatio;
     }
-    const hotels = active.filter(c => c.design && getBuilding(c).service === 'tourism');
+    const hotels = active.filter(c => c.design && metaFor(c).service === 'tourism');
     this.tourists = Math.round(parks.reduce((sum, c) => sum + (c.design?.width || 1) * (c.design?.depth || 1) * 10, 0) + active.filter(c => c.type === 'library' || c.type === 'stadium').length * 20 + this.population * 0.04);
-    hotels.forEach(hotel => { const capacity = getBuilding(hotel).serviceCapacity; hotel.guests = Math.round(Math.min(capacity, this.tourists / hotels.length)); hotel.activity = Math.min(1, hotel.guests / Math.max(1, capacity * 0.6)) * serviceRatio; });
-    this.jobs = Math.floor(active.reduce((sum, c) => sum + getBuilding(c).jobs * c.activity, 0));
+    hotels.forEach(hotel => { const capacity = metaFor(hotel).serviceCapacity; hotel.guests = Math.round(Math.min(capacity, this.tourists / hotels.length)); hotel.activity = Math.min(1, hotel.guests / Math.max(1, capacity * 0.6)) * serviceRatio; });
+    this.jobs = Math.floor(active.reduce((sum, c) => sum + metaFor(c).jobs * c.activity, 0));
     this.workers = Math.ceil(this.population * 0.5); this.employed = Math.min(this.jobs, this.workers);
     this.unemployment = this.workers ? Math.round((1 - this.employed / this.workers) * 100) : 0;
     let parkCoverage = 0, pollutionExposure = 0, landValue = 0;
     homes.forEach(c => {
-      c.nearPark = parks.some(park => distance(c, park) <= getBuilding(park).radius) || c.design?.components.garden === true;
+      c.nearPark = parks.some(park => distance(c, park) <= metaFor(park).radius) || c.design?.components.garden === true;
       c.pollution = industry.some(factory => distance(c, factory) <= 3);
       if (c.nearPark) parkCoverage++; if (c.pollution) pollutionExposure++;
       c.landValue = Math.round(clamp(48 + (c.nearPark ? 18 : 0) + c.coverage.education * 10 + c.coverage.health * 10 + c.coverage.safety * 5 + c.coverage.security * 5 + c.coverage.culture * 5 - (c.pollution ? 24 : 0) - (!c.connected ? 20 : 0), 0, 100));
@@ -410,12 +418,12 @@ export class CitySimulation {
     this.happiness = Math.round(clamp(78 + parkCoverage / count * 13 - pollutionExposure / count * 24 - Math.max(0, this.tax - 9) * 3 - this.unemployment * 0.38 - (1 - serviceRatio) * 42 - disconnected * 30 - (this.money < 0 ? 12 : 0) + coverage * 12 - civicDemand * (1 - coverage) * 12, 0, 100));
     const commercialLevel = active.filter(c => c.type === 'commercial' && !c.design).reduce((sum, c) => sum + c.level, 0);
     const industrialLevel = industry.reduce((sum, c) => sum + c.level, 0);
-    const customRevenue = active.filter(c => c.design && c.type === 'commercial').reduce((sum, c) => sum + getBuilding(c).jobs * c.activity * 0.38 + (c.customers || 0) * 0.08 + (c.guests || 0) * 0.4, 0);
+    const customRevenue = active.filter(c => c.design && c.type === 'commercial').reduce((sum, c) => sum + metaFor(c).jobs * c.activity * 0.38 + (c.customers || 0) * 0.08 + (c.guests || 0) * 0.4, 0);
     this.income = Math.round((this.population * this.tax * 0.17 + this.employed * this.tax * 0.11 + commercialLevel * 8 + industrialLevel * 10 + customRevenue) * (0.5 + serviceRatio * 0.5));
     this.roadCount = this.cells.filter(c => c.type === 'road').length; this.connectedRoads = queue.length;
     this.buildingCount = buildings.length; this.connectedBuildings = active.length;
-    this.expenses = Math.round(this.roadCount * 0.2 + buildings.reduce((sum, c) => sum + getBuilding(c).maintenance, 0));
-    this.transit = network(this, this.lines);
+    this.expenses = Math.round(this.roadCount * 0.2 + buildings.reduce((sum, c) => sum + metaFor(c).maintenance, 0));
+    this.transit = network(this, this.lines, metaFor);
     this.income += this.transit.revenue;
     this.expenses += this.transit.cost;
     this.netIncome = this.income - this.expenses;
@@ -442,6 +450,7 @@ export class CitySimulation {
       }
       if (!c.design && c.population >= getBuilding(c).capacity && c.level < 3 && this.population >= (c.level === 1 ? 250 : 650) && this.happiness >= 65 && serviceReady && c.connected) c.level++;
       const capacity = getBuilding(c).capacity, growth = c.design ? Math.min(6, Math.max(1, Math.ceil(capacity * 0.025))) : 1;
+      if (c.population >= capacity) continue;
       for (let resident = 0; resident < growth; resident++) {
         const nextPower = utilityUse(c, 'power', c.population + 1) - utilityUse(c, 'power'), nextWater = utilityUse(c, 'water', c.population + 1) - utilityUse(c, 'water');
         if (!(c.connected && serviceReady && this.happiness >= 50 && this.tax <= 16 && this.money >= 0 && c.population < capacity && projectedPopulation < this.jobs * 2 + 20 && powerHeadroom >= nextPower && waterHeadroom >= nextWater)) break;
@@ -539,17 +548,17 @@ export class CitySimulation {
   save() {
     try {
       const target = storage(); if (!target) return false;
-      const value = JSON.stringify(this.exportState()), previous = target.getItem(SAVE_KEY);
+      const value = JSON.stringify(this.exportState()), previous = target.getItem(this.prefix+SAVE_KEY);
       // A full backup quota must not prevent replacing the smaller primary save.
-      try { if (previous && previous !== value && validateState(previous)) target.setItem(BACKUP_KEY, previous); } catch {}
-      target.setItem(SAVE_KEY, value); return true;
+      try { if (previous && previous !== value && validateState(previous)) target.setItem(this.prefix+BACKUP_KEY, previous); } catch {}
+      target.setItem(this.prefix+SAVE_KEY, value); return true;
     } catch { return false; }
   }
   _load() {
     try {
       const target = storage(); if (!target) return false;
       for (const key of [SAVE_KEY, BACKUP_KEY, LEGACY_KEY]) {
-        const raw = target.getItem(key); if (!raw) continue;
+        const raw = target.getItem(this.prefix+key); if (!raw) continue;
         const valid = validateState(raw); if (!valid) continue;
         Object.assign(this, valid);
         this.lastMessage = key === BACKUP_KEY ? '主存档损坏，已恢复上一次有效备份。' : key === LEGACY_KEY ? '已升级旧版城市存档，欢迎回来。' : '已载入城市存档，欢迎回来。';

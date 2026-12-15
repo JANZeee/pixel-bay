@@ -1,8 +1,8 @@
-import { AssemblyEditor } from './assembly-editor.js?v=20261216-walk3';
-import { validPlan } from './assembly.js?v=20261216-walk3';
-import { StudioStage } from './studio-stage.js?v=20261216-walk3';
-import { BUILDINGS, STYLES, CLADDING, WINDOWS, canAssemble, sanitizeDesign, designCost, getBuilding } from './catalog.js?v=20261216-walk3';
-import { createDesignedBuilding, disposeUnusedDesignerMaterials } from './building-designer.js?v=20261216-walk3';
+import { AssemblyEditor } from './assembly-editor.js?v=life28';
+import { validPlan } from './assembly.js?v=life28';
+import { StudioStage } from './studio-stage.js?v=life28';
+import { BUILDINGS, STYLES, CLADDING, WINDOWS, canAssemble, sanitizeDesign, designCost, getBuilding } from './catalog.js?v=life28';
+import { createDesignedBuilding, disposeUnusedDesignerMaterials } from './building-designer.js?v=life28';
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clone=x=>JSON.parse(JSON.stringify(x));

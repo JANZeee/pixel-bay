@@ -1,23 +1,25 @@
-import {Interior} from './interior.js?v=20261216-walk3';
-import {Explore,nearby} from './explore.js?v=20261216-walk3';
-import {habitable} from './rooms.js?v=20261216-walk3';
-import {streetTile,stopsFor,facing} from './streets.js?v=20261216-walk3';
-import {Walkers} from './walkers.js?v=20261216-walk3';
-import {createStreetLighting} from './street-lighting.js?v=20261216-walk3';
-import {openTransit} from './transit-panel.js?v=20261216-walk3';
-import {TransitView} from './transit-view.js?v=20261216-walk3';
+import {DailyPanel} from './daily-panel.js?v=life28';
+import {Visit} from './visit.js?v=life28';
+import {Interior} from './interior.js?v=life28';
+import {Explore,nearby} from './explore.js?v=life28';
+import {habitable} from './rooms.js?v=life28';
+import {streetTile,stopsFor,facing} from './streets.js?v=life28';
+import {Walkers} from './walkers.js?v=life28';
+import {createStreetLighting} from './street-lighting.js?v=life28';
+import {openTransit} from './transit-panel.js?v=life28';
+import {TransitView} from './transit-view.js?v=life28';
 import * as THREE from './vendor/three.module.js';
-import { CitySimulation, TYPES, SIZE } from './simulation.js?v=20261216-walk3';
-import { createBuilding, createTree, setMaterialLighting } from './voxels.js?v=20261216-walk3';
-import { BUILDINGS, STYLES, sanitizeDesign, designCost, getBuilding } from './catalog.js?v=20261216-walk3';
-import { createDesignedBuilding, setDesignerLighting, disposeUnusedDesignerMaterials } from './building-designer.js?v=20261216-walk3';
-import { BuildStudio, downloadJSON } from './build-studio.js?v=20261216-walk3';
-import { PhysicalLighting, LIGHT_PRESETS, surfaceMaterial } from './physical-lighting.js?v=20261216-walk3';
-import { PhysicalWater } from './physical-water.js?v=20261216-walk3';
-import { CinematicRenderer } from './cinematic-renderer.js?v=20261216-walk3';
-import { TrafficSimulation } from './traffic.js?v=20261216-walk3';
-import { TrafficView } from './traffic-view.js?v=20261216-walk3';
-import { batchModels, pickCellIndex, lineCells } from './scene-geometry.js?v=20261216-walk3';
+import { CitySimulation, TYPES, SIZE } from './simulation.js?v=life28';
+import { createBuilding, createTree, setMaterialLighting } from './voxels.js?v=life28';
+import { BUILDINGS, STYLES, sanitizeDesign, designCost, getBuilding } from './catalog.js?v=life28';
+import { createDesignedBuilding, setDesignerLighting, disposeUnusedDesignerMaterials } from './building-designer.js?v=life28';
+import { BuildStudio, downloadJSON } from './build-studio.js?v=life28';
+import { PhysicalLighting, LIGHT_PRESETS, surfaceMaterial } from './physical-lighting.js?v=life28';
+import { PhysicalWater } from './physical-water.js?v=life28';
+import { CinematicRenderer } from './cinematic-renderer.js?v=life28';
+import { TrafficSimulation } from './traffic.js?v=life28';
+import { TrafficView } from './traffic-view.js?v=life28';
+import { batchModels, pickCellIndex, lineCells } from './scene-geometry.js?v=life28';
 
 const $ = s => document.querySelector(s);
 const icons = {
@@ -45,7 +47,20 @@ const icons = {
 };
 const icon = name => `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[name] || icons.home}</svg>`;
 document.querySelectorAll('[data-icon]').forEach(el => el.innerHTML = icon(el.dataset.icon));
-const sim = new CitySimulation();
+const scenario=new URLSearchParams(location.search).get('city')||document.body.dataset.city;
+const sim = new CitySimulation(scenario);
+const switcher=$('#city-switch');
+switcher.textContent=sim.lanwan?'返回方寸湾 ↗':'游玩澜湾 ↗';
+switcher.onclick=()=>{
+  if(!sim.save()){toast('存档失败，请先导出城市备份。',true);return}
+  const url=new URL(location.href);url.searchParams.set('city',sim.lanwan?'original':'lanwan');location.href=url.href;
+};
+if(sim.lanwan){
+  document.title='澜湾 · 方寸湾大都会';
+  $('.brand h1').innerHTML='澜湾<span>LANWAN</span>';
+  $('.advisor h3').textContent='澜湾 · 两岸三桥';
+  $('.mission .section-eyebrow').textContent='城市漫游 · 特色街区';
+}
 let pipeline=null,lighting=null,studio=null,activeDesign=null,terrainTool=null;
 let dayCycle=false,solarHour=17.5,environmentTick=0,studioWasPaused=false;
 const copyDesign=d=>d?JSON.parse(JSON.stringify(d)):null;
@@ -65,7 +80,7 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
 $('#world').appendChild(renderer.domElement);
 const camera=new THREE.OrthographicCamera(-20,20,15,-15,.1,150);
-let yaw=Math.PI/4,tilt=.64,zoom=innerWidth<760?1.06:1.55,target=new THREE.Vector3(13.7,0,15.4);
+let yaw=Math.PI/4,tilt=.64,zoom=sim.lanwan?(innerWidth/innerHeight<1?.92:1.14):innerWidth<760?1.06:1.55,target=new THREE.Vector3(sim.lanwan?15.5:13.7,0,15.4);
 const hemi=new THREE.HemisphereLight(0xe9f8ff,0x739b64,1.6);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffeccb,2.4);sun.position.set(-15,40,7);sun.target.position.set(16,0,16);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-29,right:29,top:29,bottom:-29,near:.5,far:95});sun.shadow.normalBias=.06;sun.shadow.bias=-.0002;scene.add(sun,sun.target);
 lighting=new PhysicalLighting(renderer,scene,sun,hemi);lighting.apply(graphics.preset,graphics.realistic);
@@ -130,15 +145,15 @@ function updateBusUI(){
   $('#bus-btn').textContent=broken?'公交中断':'公交';
 }
 let followedCar=null,followedTrip=null,trafficUITime=0;
-function stopFollowing(){followedCar=null;followedTrip=null;trafficView.showRoute(null);$('#traffic-follow').textContent='跟随一辆车 ↗';$('#traffic-next').classList.add('hidden');$('#traffic-trip').textContent='选择跟随，在自己的街区里转一圈。';}
-function followTraffic(next=false){
+function stopFollowing(){daily.stop();followedCar=null;followedTrip=null;trafficView.showRoute(null);$('#traffic-follow').textContent='跟随一辆车 ↗';$('#traffic-next').classList.add('hidden');$('#traffic-trip').textContent='选择跟随，在自己的街区里转一圈。';}
+function followTraffic(next=false){daily.stop();
  const active=traffic.vehicles.filter(c=>c.state==='moving');if(!active.length){toast('还没有车辆出发。连通住宅与商业，并让时间继续流动。');return;}
  if(followedCar!==null&&!next){stopFollowing();return;}
  const index=active.findIndex(c=>c.id===followedCar),car=active[(index+1)%active.length];
  followedCar=car.id;followedTrip=car.started;trafficView.showRoute(car);zoom=Math.max(zoom,1.8);
  $('#traffic-follow').textContent='退出跟随';$('#traffic-next').classList.remove('hidden');updateCamera();updateTrafficUI();
 }
-function toggleTraffic(open=$('#traffic-panel').classList.contains('hidden')){cancelGesture();$('#traffic-panel').classList.toggle('hidden',!open);document.body.classList.toggle('traffic-open',open);$('#traffic-btn').setAttribute('aria-expanded',String(open));if(open){studio?.closeCatalog();updateTrafficUI();}}
+function toggleTraffic(open=$('#traffic-panel').classList.contains('hidden')){cancelGesture();$('#traffic-panel').classList.toggle('hidden',!open);document.body.classList.toggle('traffic-open',open);$('#traffic-btn').setAttribute('aria-expanded',String(open));if(open){daily.toggle(false);studio?.closeCatalog();updateTrafficUI();}}
 function updateTrafficUI(){
  const stats=traffic.stats();$('#traffic-network').textContent=`${stats.roads} 格连通道路 · ${stats.junctions} 处信号路口`;
  $('#traffic-flow').textContent=stats.active?stats.flow:'—';$('#traffic-active').textContent=stats.active;$('#traffic-waiting').textContent=stats.waiting;$('#traffic-completed').textContent=stats.completed;
@@ -151,7 +166,8 @@ function updateTrafficUI(){
 }
 function animateCars(dt){
  traffic.sync(sim);traffic.update(paused?0:dt*sim.speed);
- walkers.update(paused?0:dt*sim.speed,sim.population,street.night.value,explore.active?9:zoom,traffic,explore.active?explore.stride:null);
+ const residents=daily.update(paused?0:dt*sim.speed,traffic,visit);
+ walkers.update(paused?0:dt*sim.speed,sim.population,street.night.value,explore.active?9:zoom,traffic,explore.active?explore.stride:null,residents);
  const car=traffic.vehicles.find(c=>c.id===followedCar&&c.state==='moving'&&c.started===followedTrip);
  if(followedCar!==null&&!car){stopFollowing();toast('这一段行程已结束，已退出车辆跟随。');}
  if(car){target.x=THREE.MathUtils.lerp(target.x,car.pose.x,1-Math.exp(-dt*5));target.z=THREE.MathUtils.lerp(target.z,car.pose.z,1-Math.exp(-dt*5));updateCamera();}
@@ -174,6 +190,7 @@ function inspect(c){c=sim.resolveCell(c.x,c.z)||c;selectedCell=c;$('#inspection'
   const upgrade=$('#upgrade-building');if(upgrade)upgrade.onclick=()=>{const r=sim.upgrade(c.x,c.z);toast(r.message,!r.ok);if(r.changed){buildDirty=true;updateUI();updateEditButtons()}};const edit=$('#edit-as-blueprint');if(edit)edit.onclick=()=>studio.open(c.design);}
 let oldView=null;
 function toggleNear(){
+  daily.toggle(false);
   cancelGesture();stopFollowing();keys.clear();
   if(oldView){
     target.copy(oldView.target);zoom=oldView.zoom;yaw=oldView.yaw;tilt=oldView.tilt;
@@ -229,10 +246,26 @@ let interior;
 function selectedBuilding(){
   return selectedCell&&!$('#inspection').classList.contains('hidden')?sim.resolveCell(selectedCell.x,selectedCell.z):null;
 }
-function openRoom(c,visit=false){
+function openRoom(c,floor=1){
   if(!habitable(c)){toast('请先建造住宅或商铺。',true);return}
   cancelGesture();stopFollowing();keys.clear();studio.closeCatalog();
   interior??=new Interior();
+  const fromStreet=explore.active;
+  interior.preview=(cell,plans,f,point)=>{
+    if(!explore.active){
+      if(!oldView)toggleNear();
+      explore.active=true;explore.sky.visible=true;document.body.classList.add('walking');
+      physicalWater.camera=explore.stride.camera;
+    }
+    paused=prior;
+    visit.place(cell,plans,f,point,true);
+    returnToEditor=()=>{
+      const viewedFloor=visit.floor;
+      visit.clear();paused=true;returnToEditor=null;
+      if(!fromStreet)toggleWalking();
+      interior.resume(viewedFloor);
+    };
+  };
   const prior=paused;paused=true;
   interior.open(c,getBuilding(c).name,rooms=>{
     const r=sim.decorate(c.x,c.z,rooms);
@@ -240,14 +273,33 @@ function openRoom(c,visit=false){
     updateEditButtons();updateUI();
     if(!save())toast('当前浏览器空间不足，请在城市档案导出城市。',true);
     return true;
-  },()=>{paused=prior;keys.clear();pipeline.resetHistory()},visit);
+  },()=>{
+    paused=prior;keys.clear();pipeline.resetHistory();
+    if(fromStreet)visit.place(c,c.rooms,interior.floor,null,false);
+  });
+  if(floor!==1){interior.floor=floor;interior.build()}
 }
 function furnishNearby(){
   const c=selectedBuilding();
   openRoom(habitable(c)?c:nearby(sim,c?.x??target.x,c?.z??target.z,habitable).cell);
 }
-const explore=new Explore(scene,canvas,sim,obstacles,c=>openRoom(c,true),toggleWalking,showGraphics);
+let returnToEditor=null;
+const explore=new Explore(scene,canvas,sim,obstacles,c=>visit.arrive(c),toggleWalking,showGraphics);
+const visit=explore.visit=new Visit(explore,()=>cityBatch,(c,f)=>{
+  if(returnToEditor)returnToEditor();else openRoom(c,f);
+},text=>toast(text,true));
+const daily=new DailyPanel(scene,sim,{
+  open(){toggleTraffic(false);studio.closeCatalog();cancelGesture();stopFollowing();$('#inspection').classList.add('hidden')},
+  focus(){stopFollowing();zoom=6.7;tilt=.88},
+  pan(p){target.set(p.x,0,p.z);updateCamera()},
+  sun(hour){solarHour=hour;dayCycle=true;updateEnvironment(0,true);if(paused)togglePause()},
+  enter(c){
+    if(!explore.start(c.x,c.z))return;
+    toggleNear();physicalWater.camera=explore.stride.camera;visit.arrive(c);
+  }
+});
 function toggleWalking(){
+  if(returnToEditor){returnToEditor();return}
   if(explore.active){
     explore.stop();physicalWater.camera=camera;
     walkers.dirty=true;toggleNear();return;
@@ -259,13 +311,38 @@ function toggleWalking(){
 }
 $('#room-btn').onclick=furnishNearby;
 $('#walk-btn').onclick=$('#near-walk').onclick=toggleWalking;
+if(sim.lanwan){
+  const stops=[
+    ['河湾酒店',14,16],['空中花园',14,12],['西关庭院',4,6],['湖心公园',9,12],
+    ['东岸度假区',26,18],['南部工坊',11,27],['体育中心',7,24],['花园公馆',24,12]
+  ];
+  const guide=document.createElement('button');
+  guide.id='guide';guide.textContent='澜湾导览';$('#life-btn').after(guide);
+  guide.onclick=()=>{
+    daily.toggle(false);toggleTraffic(false);
+    modal('澜湾 · 两岸漫游',`<p>选择街区定位，在酒店或住宅内可乘电梯登高。按 F 返回城市。</p><div id="bay-stops">${stops.map(([label,x,z],i)=>`<div><b>${label}</b><button data-stop="${i}">定位</button>${habitable(sim.cell(x,z))?`<button data-visit="${i}">进楼</button>`:''}</div>`).join('')}</div><button class="secondary-button" id="bay-goals">全部里程碑 ↗</button>`);
+    $('#bay-goals').onclick=()=>$('#goals-btn').click();
+    $('#bay-stops').onclick=e=>{
+      const {stop,visit:enter}=e.target.dataset;
+      const item=stops[stop??enter];if(!item)return;
+      const [,x,z]=item,c=sim.resolveCell(x,z);
+      closeModal();setTool('inspect');target.set(x,0,z);zoom=4.2;updateCamera();
+      if(enter!=null&&habitable(c))daily.actions.enter(c);else inspect(c);
+    };
+  };
+  const old=$('#goals-btn');const shortcut=guide.cloneNode(true);
+  shortcut.id='guide-open';shortcut.onclick=guide.onclick;old.before(shortcut);
+}
 const keys=new Set();window.addEventListener('keydown',e=>{if(e.target.closest('dialog')||interior?.dialog.open)return;
 if($('#modal').classList.contains('hidden')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.matches('input,textarea,select')){
  const k=e.key.toLowerCase();
- if(k==='f'||explore.active&&k==='escape'){if(!e.repeat)toggleWalking();return}
- if(k==='i'){if(!e.repeat){if(explore.active)explore.enter();else furnishNearby()}return}
+ if(!oldView&&k==='l'){if(!e.repeat)daily.toggle();return}
+ if(k==='escape'&&daily.open){daily.toggle(false);return}
+ if(k==='f'||explore.active&&k==='escape'){e.preventDefault();if(!e.repeat)toggleWalking();return}
+ if(k==='i'){if(!e.repeat){if(visit.cell)visit.leave();else if(explore.active)explore.enter();else furnishNearby()}return}
  if(explore.active){
    e.preventDefault();
+   if(visit.cell&&!e.repeat&&['[',']'].includes(k)){visit.travel(visit.floor+(k===']'?1:-1),true);return}
    if(k==='g'&&!e.repeat){explore.stride.keys.clear();showGraphics()}
    else if(k===' '&&!e.repeat)togglePause();
    else explore.stride.keys.add(k);
@@ -281,14 +358,15 @@ if(oldView&&!['w','a','s','d','q','e','g','h',' ','arrowup','arrowdown','arrowle
 if(e.key==='Escape'){closeModal();toggleTraffic(false);setTool('inspect');$('#inspection').classList.add('hidden');return}if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.target.isContentEditable)return;if(!$('#modal').classList.contains('hidden'))return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();performEdit(e.shiftKey?'redo':'undo');return}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();performEdit('redo');return}keys.add(e.key.toLowerCase());if([' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))e.preventDefault();if(e.repeat)return;const t=Object.keys(TYPES).find(t=>TYPES[t].shortcut===e.key);if(t)setTool(t);if(e.key===' '){e.preventDefault();togglePause()}if(e.key.toLowerCase()==='q'){yaw+=Math.PI/4;updateCamera()}if(e.key.toLowerCase()==='e'){yaw-=Math.PI/4;updateCamera()}if(e.key.toLowerCase()==='h')resetView();if(e.key.toLowerCase()==='g')showGraphics();if(e.key.toLowerCase()==='b'){toggleTraffic(false);studio.toggleCatalog();}if(e.key.toLowerCase()==='t')toggleTraffic();if(e.key.toLowerCase()==='j')showCommissions();if(e.key.toLowerCase()==='p')showTransit();});window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>{keys.clear();dragging=null;pointers.clear();clearRoadPreview()});
 function resetView(){if(oldView)toggleNear();stopFollowing();yaw=Math.PI/4;tilt=.69;zoom=1;target.set(15.2,0,15.4);updateCamera()}
 function drawMinimap(){const context=$('#minimap').getContext('2d');for(const c of sim.cells){context.fillStyle=c.type?{road:'#d9d6b7',residential:'#6a9662',commercial:'#539da6',industrial:'#c99e68',park:'#438767',power:'#e7cc7c',water:'#75b8bf'}[c.type]||'#b89072':c.terrain==='water'?'#77b7c2':'#afc49b';context.fillRect(c.x*4,c.z*4,4,4)}context.fillStyle='#faf6d7';context.fillRect(0,17*4,4,4);}
-function updateUI(){updateBusUI();const stats=sim.getStats();updateCommissionTracker();$('#money').innerHTML=Math.round(sim.money).toLocaleString('en-US')+'<span>₵</span>';const net=sim.income-sim.expenses;$('#income').textContent=`${net>=0?'+':''}${Math.round(net)} / 天`;$('#income').style.color=net<0?'#bc846b':'';$('#population').textContent=sim.population.toLocaleString('en-US');$('#happiness').innerHTML=Math.round(sim.happiness)+'<span>%</span>';$('#happy-label').textContent=sim.happiness>75?'这里值得安家':sim.happiness>45?'还可以更美好':'居民需要你的帮助';$('#date').textContent=`第 ${String(sim.day).padStart(3,'0')} 天`;$('#power-label').textContent=`${sim.powerUsed} / ${sim.powerCapacity}`;$('#water-label').textContent=`${sim.waterUsed} / ${sim.waterCapacity}`;$('#power-bar').style.width=Math.min(100,sim.powerUsed/Math.max(1,sim.powerCapacity)*100)+'%';$('#water-bar').style.width=Math.min(100,sim.waterUsed/Math.max(1,sim.waterCapacity)*100)+'%';$('#power-bar').style.background=sim.powerUsed>sim.powerCapacity?'#ce8974':'';$('#water-bar').style.background=sim.waterUsed>sim.waterCapacity?'#ce8974':'';const demand=stats.demand||sim.demand||{residential:75,commercial:50,industrial:40};['residential','commercial','industrial'].forEach((t,i)=>$('#demand-'+['r','c','i'][i]).style.height=Math.max(5,demand[t])+'%');const goals=sim.goals(),goal=goals.find(g=>!g.done)||goals[goals.length-1];$('#goal-title').textContent=goal.title;$('#goal-description').textContent=goal.description.replace(/，奖励.*$/,'');$('#goal-progress').style.width=Math.min(100,goal.progress/goal.target*100)+'%';$('#goal-count').textContent=`${goal.progress} / ${goal.target} 位居民`;$('#goal-badge').textContent=String(goals.indexOf(goal)+1).padStart(2,'0');if(sim.powerUsed>sim.powerCapacity)$('#advisor-text').textContent='用电需求超过了供应。再建一座发电站，让城市继续成长。';else if(sim.waterUsed>sim.waterCapacity)$('#advisor-text').textContent='有居民缺水了。在道路边增设水务站吧。';else if(sim.jobs<sim.population*.5)$('#advisor-text').textContent='居民需要更多工作。建一些商业或工业街区，带来新的机会。';else $('#advisor-text').textContent='沿着道路规划住宅，再为新邻居建一座公园吧。';if(selectedCell&&!$('#inspection').classList.contains('hidden'))inspect(sim.cell(selectedCell.x,selectedCell.z));}
+function updateUI(){updateBusUI();const stats=sim.getStats();updateCommissionTracker();$('#money').innerHTML=Math.round(sim.money).toLocaleString('en-US')+'<span>₵</span>';const net=sim.income-sim.expenses;$('#income').textContent=`${net>=0?'+':''}${Math.round(net)} / 天`;$('#income').style.color=net<0?'#bc846b':'';$('#population').textContent=sim.population.toLocaleString('en-US');$('#happiness').innerHTML=Math.round(sim.happiness)+'<span>%</span>';$('#happy-label').textContent=sim.happiness>75?'这里值得安家':sim.happiness>45?'还可以更美好':'居民需要你的帮助';$('#date').textContent=`第 ${String(sim.day).padStart(3,'0')} 天`;$('#power-label').textContent=`${sim.powerUsed} / ${sim.powerCapacity}`;$('#water-label').textContent=`${sim.waterUsed} / ${sim.waterCapacity}`;$('#power-bar').style.width=Math.min(100,sim.powerUsed/Math.max(1,sim.powerCapacity)*100)+'%';$('#water-bar').style.width=Math.min(100,sim.waterUsed/Math.max(1,sim.waterCapacity)*100)+'%';$('#power-bar').style.background=sim.powerUsed>sim.powerCapacity?'#ce8974':'';$('#water-bar').style.background=sim.waterUsed>sim.waterCapacity?'#ce8974':'';const demand=stats.demand||sim.demand||{residential:75,commercial:50,industrial:40};['residential','commercial','industrial'].forEach((t,i)=>$('#demand-'+['r','c','i'][i]).style.height=Math.max(5,demand[t])+'%');const goals=sim.goals(),goal=goals.find(g=>!g.done)||goals[goals.length-1];$('#goal-title').textContent=goal.title;$('#goal-description').textContent=goal.description.replace(/，奖励.*$/,'');$('#goal-progress').style.width=Math.min(100,goal.progress/goal.target*100)+'%';$('#goal-count').textContent=`${goal.progress} / ${goal.target} 位居民`;$('#goal-badge').textContent=String(goals.indexOf(goal)+1).padStart(2,'0');if(sim.powerUsed>sim.powerCapacity)$('#advisor-text').textContent='用电需求超过了供应。再建一座发电站，让城市继续成长。';else if(sim.waterUsed>sim.waterCapacity)$('#advisor-text').textContent='有居民缺水了。在道路边增设水务站吧。';else if(sim.jobs<sim.population*.5)$('#advisor-text').textContent='居民需要更多工作。建一些商业或工业街区，带来新的机会。';else $('#advisor-text').textContent=sim.lanwan?'按 L 跟随居民出行，或从澜湾导览进入河湾酒店。':'沿着道路规划住宅，再为新邻居建一座公园吧。';
+if(sim.lanwan){$('#goal-title').textContent='澜湾大都会';$('#goal-description').textContent=stats.buildingCount+' 栋建筑 · '+stats.connectedRoads+' 格道路';$('#goal-count').textContent=sim.transit.riders+' 公交人次 / 天';$('#goal-badge').textContent='湾';}if(selectedCell&&!$('#inspection').classList.contains('hidden'))inspect(sim.cell(selectedCell.x,selectedCell.z));}
 function togglePause(){paused=!paused;$('#pause-btn').innerHTML=icon(paused?'play':'pause');$('#pause-btn').setAttribute('aria-label',paused?'继续模拟':'暂停模拟');toast(paused?'时间暂停了，慢慢规划你的小城。':'城市正在生长。');}
 function save(manual=false){const ok=sim.save();lastSave=performance.now();$('#save-status').textContent=ok?`已存档 · 第 ${sim.day} 天`:'当前浏览器无法保存存档';if(manual)toast(ok?'城市已保存，下次回来继续建设。':'浏览器存储不可用，请保留当前页面。',!ok);return ok;}
 let modalWasPaused=false,lastFocus=null;
 function modal(title,html){$('#modal').querySelector('.modal').classList.remove('commission-modal','bus-modal');if($('#modal').classList.contains('hidden')){lastFocus=document.activeElement;modalWasPaused=paused;}paused=true;keys.clear();cancelGesture();$('#modal-title').textContent=title;$('#modal-content').innerHTML=html;$('#modal').classList.remove('hidden');$('#close-modal').focus();}
 function closeModal(){if($('#modal').classList.contains('hidden'))return;$('#modal').classList.add('hidden');paused=modalWasPaused;lastFocus?.focus()}
 $('#modal').addEventListener('keydown',e=>{if(e.key!=='Tab')return;const items=[...$('#modal').querySelectorAll('button:not(:disabled):not([hidden]),input,summary,[tabindex="0"]')],first=items[0],last=items[items.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}});
-function showHelp(){modal('欢迎来到方寸湾。',`<p>你是这座河湾小城的新市长。从一条道路、一间住宅开始，把自己的想象建成一座有生活的城市。</p><p>点选住宅或商店按 I 布置室内。按 F 进入步行，WASD 移动，拖动环视，靠近建筑按 I 进楼。路口下方绿灯亮起时行人过街。</p><div class="help-grid"><div class="help-item"><b>01 / 连通街区</b><span>选择道路，按住左键拖动铺设。道路需连通地图西侧的城市入口；跨河会自动修桥。</span></div><div class="help-item"><b>02 / 让生活发生</b><span>打开建造目录选择20种建筑；DIY 工坊可逐层拼装住宅与商业建筑。选中地块按 V 进入街巷近景，再按 V 返回。学校、医院及公园各有服务范围。</span></div><div class="help-item"><b>03 / 掌控你的视角</b><span>右键拖动旋转 · 滚轮缩放<br>WASD / 拖动空白处平移<br>Q / E 旋转 · H 恢复视角</span></div><div class="help-item"><b>04 / 留一点时间</b><span>每 8 秒结算一天。空格暂停；B 建筑目录；G 光影设置；Ctrl/⌘ Z 撤销。T 交通观察与拥堵图层；J 城市委托；P 规划公交线路。触屏：单指平移，双指缩放。</span></div></div><p style="font-size:10px">进度保存在当前浏览器。工业会影响附近住宅，税率过高也会影响幸福。完成里程碑可获得资金奖励。</p><div class="modal-footer"><button class="primary-button" id="start-playing">开始建设 →</button><button class="secondary-button" id="reset-city">重新开局</button></div>`);$('#start-playing').onclick=closeModal;$('#reset-city').onclick=()=>{modal('重新开始一座小城？','<p>这会替换此浏览器中的现有城市进度，恢复初始地图和 ₵18,000 建设资金。</p><div class="modal-footer"><button class="primary-button" id="confirm-reset">确认重新开局</button><button class="secondary-button" id="cancel-reset">保留我的城市</button></div>');$('#cancel-reset').onclick=closeModal;$('#confirm-reset').onclick=()=>{sim.reset();traffic.reset();stopFollowing();accumulator=0;oldPopulation=sim.population;document.querySelectorAll('[data-speed]').forEach(b=>b.classList.toggle('active',Number(b.dataset.speed)===1));selectedCell=null;$('#inspection').classList.add('hidden');rebuildCity();updateUI();updateEditButtons();resetView();modalWasPaused=false;closeModal();$('#pause-btn').innerHTML=icon('pause');save();toast('新的一天，新的可能。欢迎回到方寸湾！')}}}
+function showHelp(){modal('欢迎来到方寸湾。',`<p>你是这座河湾小城的新市长。从一条道路、一间住宅开始，把自己的想象建成一座有生活的城市。</p><p>点选住宅或商店按 I 布置室内。按 F 进入步行，WASD 移动，拖动环视，靠近建筑按 I 进楼。进楼可临窗、用 [ ] 走楼梯或选电梯层数，I 出楼。按 L 打开居民日常，跟随居民上班、购物、回家。切换时段会开启连续昼夜，固定光影时作息钟独立运行。</p><div class="help-grid"><div class="help-item"><b>01 / 连通街区</b><span>选择道路，按住左键拖动铺设。道路需连通地图西侧的城市入口；跨河会自动修桥。</span></div><div class="help-item"><b>02 / 让生活发生</b><span>打开建造目录选择20种建筑；DIY 工坊可逐层拼装住宅与商业建筑。选中地块按 V 进入街巷近景，再按 V 返回。学校、医院及公园各有服务范围。</span></div><div class="help-item"><b>03 / 掌控你的视角</b><span>右键拖动旋转 · 滚轮缩放<br>WASD / 拖动空白处平移<br>Q / E 旋转 · H 恢复视角</span></div><div class="help-item"><b>04 / 留一点时间</b><span>每 8 秒结算一天。空格暂停；B 建筑目录；G 光影设置；Ctrl/⌘ Z 撤销。T 交通观察与拥堵图层；J 城市委托；P 规划公交线路。触屏：单指平移，双指缩放。</span></div></div><p style="font-size:10px">进度保存在当前浏览器。工业会影响附近住宅，税率过高也会影响幸福。完成里程碑可获得资金奖励。</p><div class="modal-footer"><button class="primary-button" id="start-playing">开始建设 →</button><button class="secondary-button" id="reset-city">重新开局</button></div>`);$('#start-playing').onclick=closeModal;$('#reset-city').onclick=()=>{modal('重新开始一座小城？','<p>这会替换此浏览器中的现有城市进度，恢复本地图的初始状态和建设资金。</p><div class="modal-footer"><button class="primary-button" id="confirm-reset">确认重新开局</button><button class="secondary-button" id="cancel-reset">保留我的城市</button></div>');$('#cancel-reset').onclick=closeModal;$('#confirm-reset').onclick=()=>{sim.reset();traffic.reset();stopFollowing();accumulator=0;oldPopulation=sim.population;document.querySelectorAll('[data-speed]').forEach(b=>b.classList.toggle('active',Number(b.dataset.speed)===1));selectedCell=null;$('#inspection').classList.add('hidden');rebuildCity();updateUI();updateEditButtons();resetView();modalWasPaused=false;closeModal();$('#pause-btn').innerHTML=icon('pause');save();toast('新的一天，新的可能。欢迎回到方寸湾！')}}}
 function updateCommissionTracker(){
  const a=sim.commissions.active,board=sim.commissionBoard(),p=board.find(p=>p.active);
  $('#commissions-btn').textContent=a?.status==='ready'?'✦ 委托可领奖':'▤ 城市委托';
@@ -344,10 +422,10 @@ function showGraphics(){
  const qualityLabels={performance:'流畅',balanced:'均衡',high:'精细'};
  modal('让光，照进这座城。',`<p>保留像素轮廓，观察光线在玻璃、石材与河面上的真实变化。</p>
  <div class="graphics-section"><label>光照时刻</label><div class="graphics-segments">${Object.entries(LIGHT_PRESETS).map(([key,p])=>`<button data-light="${key}" class="${graphics.preset===key?'active':''}"><b>${p.time}</b><span>${p.label}</span></button>`).join('')}</div></div>
- <div class="day-cycle-controls"><label><input type="checkbox" id="day-cycle" ${dayCycle?'checked':''}> 连续昼夜循环</label><span>10 分钟 / 日</span></div><label class="solar-time-control" for="solar-slider">时刻 <span id="solar-hour">${String(Math.floor(solarHour)).padStart(2,'0')}:${String(Math.floor(solarHour%1*60)).padStart(2,'0')}</span><input type="range" id="solar-slider" min="0" max="23.99" step="0.01" value="${solarHour}"></label><div class="graphics-section"><label>画质与性能 <span id="graphics-meter">正在采样帧率</span></label><div class="graphics-segments quality">${Object.entries(qualityLabels).map(([key,label])=>`<button data-quality="${key}" class="${graphics.quality===key?'active':''}">${label}<small>${{performance:'较低内部像素 · 重建',balanced:'均衡内部像素 · 重建',high:'精细采样 · 重建'}[key]}</small></button>`).join('')}</div></div>
+ <div class="day-cycle-controls"><label><input type="checkbox" id="day-cycle" ${dayCycle?'checked':''}> 连续昼夜循环</label><span>1× 下 10 分钟 / 日</span></div><label class="solar-time-control" for="solar-slider">时刻 <span id="solar-hour">${String(Math.floor(solarHour)).padStart(2,'0')}:${String(Math.floor(solarHour%1*60)).padStart(2,'0')}</span><input type="range" id="solar-slider" min="0" max="23.99" step="0.01" value="${solarHour}"></label><div class="graphics-section"><label>画质与性能 <span id="graphics-meter">正在采样帧率</span></label><div class="graphics-segments quality">${Object.entries(qualityLabels).map(([key,label])=>`<button data-quality="${key}" class="${graphics.quality===key?'active':''}">${label}<small>${{performance:'较低内部像素 · 重建',balanced:'均衡内部像素 · 重建',high:'精细采样 · 重建'}[key]}</small></button>`).join('')}</div></div>
  <div class="graphics-switches">${[['realistic','写实光影','物理材质、天空照明与电影色调'],['temporal','时域超采样重建','多帧采样 + 历史重投影，稳定细小边缘'],['ao','接触阴影与间接光','增强楼宇、街道与树木的空间关系'],['reflections','河面真实反射','镜像相机渲染 + Fresnel 水面反射'],['bloom','柔和高光','保留亮部细节，轻微扩散窗灯与日光']].map(([key,title,desc])=>`<label class="graphics-switch"><div><b>${title}</b><small>${desc}</small></div><input type="checkbox" data-graphics="${key}" ${graphics[key]?'checked':''}><span class="switch-track"></span></label>`).join('')}</div>
  <p class="graphics-note">浏览器混合渲染实验：PBR、平面反射、屏幕空间间接光与时域重建。不是完整路径追踪，也不使用 NVIDIA DLSS。</p><div class="modal-footer"><button class="primary-button" id="graphics-done">回到城市 →</button></div>`);
- $('#graphics-done').onclick=closeModal;$('#day-cycle').onchange=e=>{dayCycle=e.target.checked;};$('#solar-slider').oninput=e=>{solarHour=Number(e.target.value);dayCycle=false;$('#day-cycle').checked=false;updateEnvironment(0,true);$('#solar-hour').textContent=solarTimeLabel();};
+ $('#graphics-done').onclick=closeModal;$('#day-cycle').onchange=e=>{dayCycle=e.target.checked;if(dayCycle)daily.life.setHour(solarHour);};$('#solar-slider').oninput=e=>{solarHour=Number(e.target.value);dayCycle=false;$('#day-cycle').checked=false;updateEnvironment(0,true);$('#solar-hour').textContent=solarTimeLabel();};
  $('#modal-content').querySelectorAll('button[data-light]').forEach(b=>b.onclick=()=>{graphics.preset=b.dataset.light;solarHour={morning:8.5,golden:17.5,blue:19.25}[graphics.preset];dayCycle=false;graphics.realistic=true;applyGraphics();$('#day-cycle').checked=false;$('#solar-slider').value=solarHour;$('#solar-hour').textContent=solarTimeLabel();$('#modal-content').querySelectorAll('button[data-light]').forEach(x=>x.classList.toggle('active',x===b));$('[data-graphics="realistic"]').checked=true;});
  document.querySelectorAll('[data-quality]').forEach(b=>b.onclick=()=>{graphics.quality=b.dataset.quality;applyGraphics();document.querySelectorAll('[data-quality]').forEach(x=>x.classList.toggle('active',x===b));});
  document.querySelectorAll('[data-graphics]').forEach(b=>b.onchange=()=>{graphics[b.dataset.graphics]=b.checked;applyGraphics();});
@@ -356,16 +434,16 @@ $('#graphics-btn').innerHTML=icon('camera');$('#graphics-btn').onclick=showGraph
 applyGraphics();
 function updateEditButtons(){if($('#undo-btn'))$('#undo-btn').disabled=!sim.canUndo;if($('#redo-btn'))$('#redo-btn').disabled=!sim.canRedo;}
 function performEdit(action){cancelGesture();const r=sim[action]();toast(r.message,!r.ok);if(r.changed){buildDirty=true;selectedCell=null;$('#inspection').classList.add('hidden');updateUI();updateEditButtons();}}
-function restoreCity(data){const previousCity=sim.exportState();const r=sim.importState(data);toast(r.message,!r.ok);if(r.ok){try{localStorage.setItem('pixel-bay-before-import',JSON.stringify(previousCity));}catch{}document.querySelectorAll('[data-speed]').forEach(b=>b.classList.toggle('active',Number(b.dataset.speed)===sim.speed));selectedCell=null;$('#inspection').classList.add('hidden');buildDirty=true;traffic.reset();stopFollowing();oldPopulation=sim.population;accumulator=0;updateUI();updateEditButtons();closeModal();}}
+function restoreCity(data){const previousCity=sim.exportState();const r=sim.importState(data);toast(r.message,!r.ok);if(r.ok){try{localStorage.setItem(sim.prefix+'pixel-bay-before-import',JSON.stringify(previousCity));}catch{}document.querySelectorAll('[data-speed]').forEach(b=>b.classList.toggle('active',Number(b.dataset.speed)===sim.speed));selectedCell=null;$('#inspection').classList.add('hidden');buildDirty=true;traffic.reset();stopFollowing();oldPopulation=sim.population;accumulator=0;updateUI();updateEditButtons();closeModal();}}
 function showArchives(){
- let slots=[];try{const v=JSON.parse(localStorage.getItem('pixel-bay-slots-v1')||'[]');if(Array.isArray(v))slots=v.slice(0,3);}catch{}
+ let slots=[];try{const v=JSON.parse(localStorage.getItem(sim.prefix+'pixel-bay-slots-v1')||'[]');if(Array.isArray(v))slots=v.slice(0,3);}catch{}
  modal('每一座城，都值得留下。',`<p>自动存档保留当前城市。另存为城市档案，或导出文件备份与分享。</p><div class="archive-slots">${Array.from({length:3},(_,i)=>{const item=slots[i];return `<div class="archive-slot"><div><b>城市档案 ${String(i+1).padStart(2,'0')}</b><small>${item?`${escText(item.population||0)} 位居民 · 第 ${escText(item.day||1)} 天<br>${escText(item.time||'')}`:'空档案 · 等待一座新城'}</small></div><button data-save-slot="${i}">${item?'覆盖保存':'存入城市'}</button>${item?`<button data-load-slot="${i}">载入</button>`:''}</div>`}).join('')}</div><div class="archive-file-actions"><button id="export-city" class="secondary-button">导出城市 JSON</button><button id="import-city" class="secondary-button">导入城市 JSON</button><input type="file" accept=".json,application/json" id="city-file" hidden></div><p class="graphics-note">档案与蓝图保存在此浏览器。导出文件可跨设备迁移。载入前会在本地保留一份恢复备份。</p><div class="modal-footer"><button class="primary-button" id="archives-done">回到城市</button><button class="secondary-button" id="restore-backup">恢复载入前备份</button></div>`);
  $('#archives-done').onclick=closeModal;$('#export-city').onclick=()=>downloadJSON(sim.exportState(),'pixel-bay-city.json');
- document.querySelectorAll('[data-save-slot]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.saveSlot);const store=()=>{slots[i]={time:new Date().toLocaleString('zh-CN',{timeZone:'Asia/Singapore'}),population:sim.population,day:sim.day,data:sim.exportState()};try{localStorage.setItem('pixel-bay-slots-v1',JSON.stringify(slots));toast('城市档案已保存');showArchives()}catch{toast('浏览器存储不足，请导出城市文件。',true)}};if(slots[i]){modal('覆盖这份城市档案？','<p>当前城市将写入这个档位。</p><div class="modal-footer"><button id="confirm-slot" class="primary-button">覆盖保存</button><button id="cancel-slot" class="secondary-button">取消</button></div>');$('#confirm-slot').onclick=store;$('#cancel-slot').onclick=showArchives;}else store();});
+ document.querySelectorAll('[data-save-slot]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.saveSlot);const store=()=>{slots[i]={time:new Date().toLocaleString('zh-CN',{timeZone:'Asia/Singapore'}),population:sim.population,day:sim.day,data:sim.exportState()};try{localStorage.setItem(sim.prefix+'pixel-bay-slots-v1',JSON.stringify(slots));toast('城市档案已保存');showArchives()}catch{toast('浏览器存储不足，请导出城市文件。',true)}};if(slots[i]){modal('覆盖这份城市档案？','<p>当前城市将写入这个档位。</p><div class="modal-footer"><button id="confirm-slot" class="primary-button">覆盖保存</button><button id="cancel-slot" class="secondary-button">取消</button></div>');$('#confirm-slot').onclick=store;$('#cancel-slot').onclick=showArchives;}else store();});
  const confirmLoad=(data)=>{modal('载入这座城市？','<p>当前城市会先保留恢复备份，再切换到选中的档案。</p><div class="modal-footer"><button id="confirm-load" class="primary-button">载入城市</button><button id="cancel-load" class="secondary-button">保留当前城市</button></div>');$('#confirm-load').onclick=()=>restoreCity(data);$('#cancel-load').onclick=showArchives;};
  document.querySelectorAll('[data-load-slot]').forEach(b=>b.onclick=()=>confirmLoad(slots[Number(b.dataset.loadSlot)].data));
  const file=$('#city-file');$('#import-city').onclick=()=>file.click();file.onchange=async()=>{const f=file.files?.[0];file.value='';if(!f)return;try{if(f.size>8000000)throw new Error('城市文件过大');const data=JSON.parse(await f.text());confirmLoad(data)}catch{toast('无法读取城市文件，请检查 JSON 格式。',true)}};
- $('#restore-backup').onclick=()=>{try{const data=JSON.parse(localStorage.getItem('pixel-bay-before-import')||'null');if(!data){toast('还没有恢复备份');return}confirmLoad(data)}catch{toast('恢复备份不可用',true)}};
+ $('#restore-backup').onclick=()=>{try{const data=JSON.parse(localStorage.getItem(sim.prefix+'pixel-bay-before-import')||'null');if(!data){toast('还没有恢复备份');return}confirmLoad(data)}catch{toast('恢复备份不可用',true)}};
 }
 function escText(text){return String(text).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function showTerrain(){modal('让地形，为你的城市让路。','<p>第一阶段提供基础水域编辑：在空地开挖水体，或将河面填为可建设土地。已占用地块需要先拆除。</p><div class="terrain-options"><button id="terrain-land"><b>▧ 填海造陆</b><span>水域 → 陆地 · ₵80 / 格</span></button><button id="terrain-water"><b>≈ 开挖水域</b><span>陆地 → 水域 · ₵50 / 格</span></button></div><p class="graphics-note">地形改动支持撤销与重做。道路仍可跨水自动建桥。</p>');for(const type of ['land','water'])$('#terrain-'+type).onclick=()=>{setTool('inspect');terrainTool=type;$('#tool-name').textContent=type==='land'?'填海造陆':'开挖水域';$('#tool-desc').textContent='点击空闲地块 · 可撤销';$('#tool-cost').textContent=`₵ ${type==='land'?80:50} / 格`;closeModal();toast('地形工具已选择，点击地图开始编辑。')};}
@@ -378,9 +456,9 @@ $('#traffic-hotspots').onclick=e=>{const b=e.target.closest('[data-traffic-road]
 updateEditButtons();updateTrafficUI();
 
 function solarTimeLabel(){return `${String(Math.floor(solarHour)).padStart(2,'0')}:${String(Math.floor((solarHour%1)*60)).padStart(2,'0')}`;}
-function updateEnvironment(dt,force=false){if(dayCycle&&!paused)solarHour=(solarHour+dt*24/600)%24;environmentTick+=dt;if(!force&&environmentTick<.25)return;environmentTick=0;if(!graphics.realistic)return;const p=lighting.setTime(solarHour,true);pipeline.setOptions({exposure:p.exposure});setMaterialLighting({night:p.night,wetness:p.wetness});setDesignerLighting({night:p.night,wetness:p.wetness});updateStreetLights(p.night);for(const m of materialCache.values()){if(m.userData.surface==='asphalt'){m.roughness=.85-p.wetness*.68;m.clearcoat=.12+p.wetness*.7;}if(m.emissive.getHex()!==0)m.emissiveIntensity=.25+p.night*2;}$('#light-label').textContent=`${solarTimeLabel()} · ${p.label}`;$('#scene-time').innerHTML=`<i class="sun"></i>${p.label} · 晴`;if(force)pipeline.resetHistory();}
+function updateEnvironment(dt,force=false){if(dayCycle&&!paused)solarHour=daily.life.hour;environmentTick+=dt;if(!force&&environmentTick<.25)return;environmentTick=0;if(!graphics.realistic)return;const p=lighting.setTime(solarHour,true);pipeline.setOptions({exposure:p.exposure});setMaterialLighting({night:p.night,wetness:p.wetness});setDesignerLighting({night:p.night,wetness:p.wetness});updateStreetLights(p.night);for(const m of materialCache.values()){if(m.userData.surface==='asphalt'){m.roughness=.85-p.wetness*.68;m.clearcoat=.12+p.wetness*.7;}if(m.emissive.getHex()!==0)m.emissiveIntensity=.25+p.night*2;}$('#light-label').textContent=`${solarTimeLabel()} · ${p.label}`;$('#scene-time').innerHTML=`<i class="sun"></i>${p.label} · 晴`;if(force)pipeline.resetHistory();}
 const walkFog=new THREE.FogExp2(0xc4d9db,.062);
-let previous=performance.now(),accumulator=0,oldPopulation=sim.population,frameCount=0;function frame(now){requestAnimationFrame(frame);const dt=Math.min(.08,(now-previous)/1000);previous=now;if(interior?.dialog.open){interior.frame(dt);return}const f=dt*7/zoom;if(keys.has('w')||keys.has('arrowup'))moveCamera(-Math.sin(yaw)*f,-Math.cos(yaw)*f);if(keys.has('s')||keys.has('arrowdown'))moveCamera(Math.sin(yaw)*f,Math.cos(yaw)*f);if(keys.has('a')||keys.has('arrowleft'))moveCamera(-Math.cos(yaw)*f,Math.sin(yaw)*f);if(keys.has('d')||keys.has('arrowright'))moveCamera(Math.cos(yaw)*f,-Math.sin(yaw)*f);if(!paused){accumulator+=dt*sim.speed;if(accumulator>=8){accumulator-=8;const milestone=sim.milestone;const priorCommission=JSON.stringify(sim.commissions);sim.tick();if(priorCommission!==JSON.stringify(sim.commissions)&&(sim.commissions.active?.status==='ready'||!sim.commissions.active)){toast(sim.lastMessage);ding()}if(sim.milestone>milestone){toast('✦ 达成城市里程碑！奖励已存入城市账户。');ding()}$('#growth').textContent=sim.population>oldPopulation?`+${sim.population-oldPopulation} 位新邻居`:'每个家，都有新的故事';oldPopulation=sim.population;updateUI();buildDirty=true}}if(buildDirty){if(geometryKey()!==renderedGeometry)rebuildCity();buildDirty=false}animateCars(dt);updateEnvironment(dt);if(!paused)rotors.forEach(r=>r.rotation.z-=dt*1.4*sim.speed);if(explore.active)explore.frame(dt,traffic,lighting,street.night.value);physicalWater.update(dt,{sunDirection:lighting.sunDirection,sunColor:lighting.sunColor,skyColor:lighting.skyColor,paused,enabled:graphics.realistic&&graphics.reflections});physicalWater.renderReflection();if(now-lastSave>20000)save();if(explore.active){
+let previous=performance.now(),accumulator=0,oldPopulation=sim.population,frameCount=0;function frame(now){requestAnimationFrame(frame);const dt=Math.min(.08,(now-previous)/1000);previous=now;if(interior?.dialog.open){interior.frame(dt);return}const f=dt*7/zoom;if(keys.has('w')||keys.has('arrowup'))moveCamera(-Math.sin(yaw)*f,-Math.cos(yaw)*f);if(keys.has('s')||keys.has('arrowdown'))moveCamera(Math.sin(yaw)*f,Math.cos(yaw)*f);if(keys.has('a')||keys.has('arrowleft'))moveCamera(-Math.cos(yaw)*f,Math.sin(yaw)*f);if(keys.has('d')||keys.has('arrowright'))moveCamera(Math.cos(yaw)*f,-Math.sin(yaw)*f);if(!paused){accumulator+=dt*sim.speed;if(accumulator>=8){accumulator-=8;const milestone=sim.milestone;const priorCommission=JSON.stringify(sim.commissions);sim.tick();if(priorCommission!==JSON.stringify(sim.commissions)&&(sim.commissions.active?.status==='ready'||!sim.commissions.active)){toast(sim.lastMessage);ding()}if(sim.milestone>milestone){toast('✦ 达成城市里程碑！奖励已存入城市账户。');ding()}$('#growth').textContent=sim.population>oldPopulation?`+${sim.population-oldPopulation} 位新邻居`:'每个家，都有新的故事';oldPopulation=sim.population;updateUI();buildDirty=true}}if(buildDirty){if(geometryKey()!==renderedGeometry)rebuildCity();buildDirty=false}animateCars(dt);updateEnvironment(dt);if(!paused)rotors.forEach(r=>r.rotation.z-=dt*1.4*sim.speed);if(explore.active)explore.frame($('#modal').classList.contains('hidden')?dt:0,traffic,lighting,street.night.value);physicalWater.update(dt,{sunDirection:lighting.sunDirection,sunColor:lighting.sunColor,skyColor:lighting.skyColor,paused,enabled:graphics.realistic&&graphics.reflections});physicalWater.renderReflection();if(now-lastSave>20000)save();if(explore.active){
     const fog=scene.fog;
     scene.fog=walkFog;walkFog.color.copy(lighting.skyColor);
     renderer.render(scene,explore.stride.camera);scene.fog=fog;

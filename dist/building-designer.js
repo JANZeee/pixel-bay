@@ -1,9 +1,9 @@
-import {buildAssembly} from './assembly-model.js?v=20261216-walk3';
-import {validPlan,copyPlan,heightOf} from './assembly.js?v=20261216-walk3';
-import { finishes,canAssemble } from './catalog.js?v=20261216-walk3';
-import { clad, glaze } from './facade-surfaces.js?v=20261216-walk3';
+import {buildAssembly} from './assembly-model.js?v=life28';
+import {validPlan,copyPlan,heightOf} from './assembly.js?v=life28';
+import { finishes,canAssemble } from './catalog.js?v=life28';
+import { clad, glaze } from './facade-surfaces.js?v=life28';
 import * as THREE from './vendor/three.module.js';
-import { createBuilding, createTree } from './voxels.js?v=20261216-walk3';
+import { createBuilding, createTree } from './voxels.js?v=life28';
 
 // The editor and city use this same factory. All dimensions are city tiles;
 // floors change real geometry, and every accessory stays inside the plot.

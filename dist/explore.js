@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
-import {Stride,padHTML,pad} from './stride.js?v=20261216-walk3';
-import {roadSurface} from './scene-geometry.js?v=20261216-walk3';
-import {habitable} from './rooms.js?v=20261216-walk3';
+import {Stride,padHTML,pad} from './stride.js?v=life28';
+import {roadSurface} from './scene-geometry.js?v=life28';
+import {habitable} from './rooms.js?v=life28';
 
 export function nearby(city,x,z,accept){
   let best=null,dist=Infinity;
@@ -97,21 +97,25 @@ export class Explore{
     document.body.classList.add('walking');return true;
   }
   stop(){
-    this.stride.keys.clear();this.active=false;this.sky.visible=false;
+    this.visit?.clear();this.stride.keys.clear();this.active=false;this.sky.visible=false;
     document.body.classList.remove('walking');
   }
   frame(dt,traffic,lighting,night){
     const s=this.stride;
+    this.sky.material.uniforms.sun.value.copy(lighting.sunDirection);
+    this.sky.material.uniforms.night.value=night;
+    if(this.visit?.cell){
+      this.visit.frame(dt,night);this.sky.position.copy(s.camera.position);return;
+    }
     s.update(dt,innerWidth,innerHeight,.43,(x,z)=>walkable(this.city,this.obstacles,x,z));
     const c=this.city.cell(Math.round(s.x),Math.round(s.z)),r=c.type==='road';
     const base=r?roadSurface(c):.005;
     const curb=r&&c.terrain==='land'&&Math.max(Math.abs(s.x-c.x),Math.abs(s.z-c.z))>.325;
     s.y=T.MathUtils.lerp(s.y,base+.158+(curb?.018:0),1-Math.exp(-14*dt));
     this.sky.position.copy(s.camera.position);
-    this.sky.material.uniforms.sun.value.copy(lighting.sunDirection);
-    this.sky.material.uniforms.night.value=night;
     const near=nearby(this.city,s.x,s.z,habitable);
     this.door=near.dist<=.73?near.cell:null;
+    if(this.door&&this.visit?.atDoor(this.door)){this.enter();return}
     this.entry.hidden=!this.door;
     if(this.door)this.entry.textContent='进入'+(this.door.type==='residential'?'住宅':'商铺')+'　I';
     this.info.textContent=(c.x+1)+' / '+(c.z+1);

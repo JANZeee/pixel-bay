@@ -1,8 +1,8 @@
 import * as T from './vendor/three.module.js';
-import {TONES} from './rooms.js?v=20261216-walk3';
+import {TONES} from './rooms.js?v=life28';
 const cube=new T.BoxGeometry(),materials=new Map();
 const oak='#ae754e',dark='#60453a',brass='#cf9951',white='#f8edd6',ink='#31403f';
-function block(parent,color,x,y,z,w,h,d,light=false){
+export function block(parent,color,x,y,z,w,h,d,light=false){
   const key=color+light;
   if(!materials.has(key))materials.set(key,new T.MeshStandardMaterial({color,roughness:.81,
     emissive:light?color:0,emissiveIntensity:light?.66:0,flatShading:true}));
@@ -86,7 +86,7 @@ export function furniture(item){
   root.position.set(item.x,0,item.z);root.rotation.y=item.turn*Math.PI/2;
   return root;
 }
-export function shell(room,inside=false){
+export function shell(room,inside=false,live=false){
   const root=new T.Group(),{dx,dz,active}=room;
   const b=(...a)=>block(root,...a);
   for(const i of room.cells){
@@ -112,32 +112,29 @@ export function shell(room,inside=false){
         else wall(brass,0,.055,3.4,.11,.4);
         continue;
       }
-      const glass=!door&&(i%2===1||nx===-1);
-      const width=door?3.5:glass?Math.min(w*.72,10):0;
+      const glass=!door&&(live||i%2===1||nx===-1);
+      const width=door?3.5:glass?Math.min(w*(live?.88:.72),live?16:10):0;
       const paint=nx?'#87a39a':'#f1dfc2';
       if(!width)wall(paint,0,4.15,w,8.3);
       else{
         for(const s of [-1,1])wall(paint,s*(w+width)/4,4.15,(w-width)/2,8.3);
         wall(paint,0,7.68,width,1.24);
         if(glass){
-          wall(paint,0,1.32,width,2.64);
-          wall('#94c5d5',0,4.84,width,4.44,.11,-.06,true);
-          if(inside){
-            // Layer a distant pixel skyline behind the window mullions.
-            for(let k=-3;k<=3;k++){
-              const h=.53+((i*3+k+7+nx+nz)%5)*.26;
-              wall(k%2?'#83a7a9':'#688f9a',k*width/7,2.64+h/2,width/7,h,.03,.02,true);
-              wall('#cbe1df',k*width/7,2.34+h,width/13,.15,.04,.05,true);
-            }
-          }
-          for(const v of [-1,0,1])wall(white,v*width*.48,4.88,.19,4.6,.28,.08);
-          wall(white,0,5.61,width,.17,.31,.08);wall(oak,0,2.64,width+.34,.24,.71,.2);
+          const sill=live?1.65:2.64;
+          wall(paint,0,sill/2,width,sill);
+          if(!live)wall('#94c5d5',0,4.84,width,4.44,.11,-.06,true);
+          for(const v of (live?[-1,1]:[-1,0,1]))wall(white,v*width*.48,(7.06+sill)/2,.19,7.1-sill,.28,.08);
+          wall(white,0,live?6.44:5.61,width,.17,.31,.08);wall(oak,0,sill,width+.34,.24,.71,.2);
+        }else if(live){
+          for(const s of [-1,1])wall(oak,s*1.75,3.54,.18,7.08,.42);
+          wall(oak,0,7.08,3.68,.23,.42);
         }else{
           wall(oak,0,3.53,width,7.06);
           wall(brass,-1.13,3,.26,.54,.32,.19);
         }
       }
-      wall(dark,0,.27,w,.53,.34,.06);wall(oak,0,8.22,w,.24,.46);
+      if(!door||!live)wall(dark,0,.27,w,.53,.34,.06);
+      wall(oak,0,8.22,w,.24,.46);
       if(!width&&nz===-1){
         wall(dark,0,4.8,3.8,3.6,.14,.17);wall(white,0,4.8,3.5,3.3,.06,.24);
         wall(i?'#e9ae62':'#dd8652',.52,5.21,1.26,1.26,.04,.29);wall(i?'#657184':'#477b70',-.48,4.24,1.91,1.41,.04,.33);

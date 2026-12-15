@@ -1,4 +1,4 @@
-import { glaze } from './facade-surfaces.js?v=20261216-walk3';
+import { glaze } from './facade-surfaces.js?v=life28';
 import * as THREE from './vendor/three.module.js';
 
 // All dimensions are in city tiles. Shared geometry and instanced colour batches

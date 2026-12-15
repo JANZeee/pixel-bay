@@ -21,7 +21,7 @@ export class Stride{
     this.yaw+=(k('q','arrowleft')-k('e','arrowright'))*dt*1.75;
     const a=k('d')-k('a'),b=k('w','arrowup')-k('s','arrowdown');
     const len=Math.hypot(a,b),distance=dt*speed*(k('shift')?1.75:1);
-    if(len){
+    if(len&&distance>0){
       const steps=Math.max(1,Math.ceil(distance/(speed*.025)));
       const s=Math.sin(this.yaw),c=Math.cos(this.yaw),scale=distance/len/steps;
       for(let i=0;i<steps;i++){
