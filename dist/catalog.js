@@ -1,4 +1,4 @@
-import {validPlan,copyPlan,heightOf,planStats,floorFactor} from './assembly.js?v=20261215-street3';
+import {validPlan,copyPlan,heightOf,planStats,floorFactor} from './assembly.js?v=20261216-walk3';
 /** Functional building catalog shared by the studio, renderer and simulation. */
 const entry = (id, name, category, baseType, cost, maintenance, jobs, capacity, floors, description, extra = {}) =>
   Object.freeze({ id, name, category, baseType, description, cost, maintenance, jobs, capacity, floors, width: 1, depth: 1, ...extra });

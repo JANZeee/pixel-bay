@@ -1,8 +1,8 @@
-import { AssemblyEditor } from './assembly-editor.js?v=20261215-street3';
-import { validPlan } from './assembly.js?v=20261215-street3';
-import { StudioStage } from './studio-stage.js?v=20261215-street3';
-import { BUILDINGS, STYLES, CLADDING, WINDOWS, canAssemble, sanitizeDesign, designCost, getBuilding } from './catalog.js?v=20261215-street3';
-import { createDesignedBuilding, disposeUnusedDesignerMaterials } from './building-designer.js?v=20261215-street3';
+import { AssemblyEditor } from './assembly-editor.js?v=20261216-walk3';
+import { validPlan } from './assembly.js?v=20261216-walk3';
+import { StudioStage } from './studio-stage.js?v=20261216-walk3';
+import { BUILDINGS, STYLES, CLADDING, WINDOWS, canAssemble, sanitizeDesign, designCost, getBuilding } from './catalog.js?v=20261216-walk3';
+import { createDesignedBuilding, disposeUnusedDesignerMaterials } from './building-designer.js?v=20261216-walk3';
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clone=x=>JSON.parse(JSON.stringify(x));
@@ -72,4 +72,4 @@ export class BuildStudio {
  }
  framePreview(){if(this.opened)this.stage?.frame();}
 }
-export function downloadJSON(data,name){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+export function downloadJSON(data,name){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,data.cells?0:2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}

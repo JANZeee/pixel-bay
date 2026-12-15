@@ -1,5 +1,5 @@
-import {entrance} from './assembly.js?v=20261215-street3';
-import {facing} from './streets.js?v=20261215-street3';
+import {entrance} from './assembly.js?v=20261216-walk3';
+import {facing} from './streets.js?v=20261216-walk3';
 import * as THREE from './vendor/three.module.js';
 
 // Cache diffuse irradiance from the whole street network in a ground-plane

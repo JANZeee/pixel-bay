@@ -1,4 +1,4 @@
-import {entrance} from './assembly.js?v=20261215-street3';
+import {entrance} from './assembly.js?v=20261216-walk3';
 // The studio and the batched city use the same local (pre-rotation) model.
 // Recesses are kept within a bay. Only outer walls may project into the yard.
 export function buildAssembly(group,design,palette,variant,{box,tree,windowGlow}){

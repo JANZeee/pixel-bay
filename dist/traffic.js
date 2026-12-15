@@ -69,6 +69,9 @@ export class TrafficSimulation {
     if(topology!==this.topology){
       this.topology=topology;this.nodes=new Map(roadCells.map(c=>[keyOf(c.x,c.z,this.size),{...c,links:[],holder:null}]));
       for(const [id,node]of this.nodes)node.links=SIDES.map(([dx,dz])=>keyOf(node.x+dx,node.z+dz,this.size)).filter(k=>{const other=this.nodes.get(k);return other&&Math.abs(other.x-node.x)+Math.abs(other.z-node.z)===1;});
+      // Allocate only as many pedestrian phases as the visible crowd supports.
+      let slots=32;
+      for(const n of this.nodes.values())n.walkEnabled=n.terrain==='land'&&n.links.length>=3&&slots-- > 0;
       this.routes.clear();this.curves.clear();this.flow.clear();
       // Topology edits invalidate trajectories and locks atomically. Rescheduled
       // trips reappear only after safe spawning, never through a replacement building.
@@ -107,9 +110,29 @@ export class TrafficSimulation {
     if(!this.curves.has(key))this.curves.set(key,laneCurve(this.nodes.get(p),this.nodes.get(n),this.nodes.get(q)));
     return this.curves.get(key);
   }
+  phase(id){
+    return (this.time+(id%5)*1.7)%(this.nodes.get(id)?.walkEnabled?18:14);
+  }
+  walking(id){return !!this.nodes.get(id)?.crossing}
+  crossings(){
+    for(const [id,n] of this.nodes){
+      if(!n.walkEnabled)continue;
+      const t=this.phase(id);
+      // Late vehicles retain their reservation. No pedestrian starts unless
+      // the whole crosswalk can clear before the next vehicle phase.
+      if(n.crossing){
+        if(this.time-n.crossing>=2.85){
+          n.crossing=0;n.reverse=!n.reverse;
+        }
+      }else if(t>=14&&t<15&&n.holder===null&&this.homes.length){
+        n.crossing=this.time;
+      }
+    }
+  }
   signal(id) {
     const node=this.nodes.get(id);if(!node||node.links.length<3)return 'none';
-    const phase=(this.time+(id%5)*1.7)%14;
+    const phase=this.phase(id);
+    if(phase>=14)return this.walking(id)?'walk':'clear';
     return phase<6?'eastWest':phase<7?'clear':phase<13?'northSouth':'clear';
   }
   canEnter(car,id){
@@ -141,7 +164,7 @@ export class TrafficSimulation {
   }
   spawn(car){
     const pose=this.curve(car).at(0),node=this.nodes.get(car.path[0]);
-    if(!this.clear(pose,car.id,.12)||node.links.length>=3&&node.holder!==null)return false;
+    if(!this.clear(pose,car.id,.12)||node.links.length>=3&&(node.holder!==null||this.phase(car.path[0])>=13))return false;
     if(node.links.length>=3)node.holder=car.id;
     car.pose=pose;car.state='moving';return true;
   }
@@ -151,7 +174,7 @@ export class TrafficSimulation {
     while(this.accumulator+1e-9>=STEP){this.accumulator-=STEP;this.step(STEP);}
   }
   step(dt){
-    this.time+=dt;
+    this.time+=dt;this.crossings();
     if(this.time-this.lastSpawn>.4){
       this.lastSpawn=this.time;
       if(this.vehicles.filter(c=>c.state!=='idle').length<this.targetCount)this.plan();

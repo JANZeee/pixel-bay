@@ -1,8 +1,9 @@
-import {floorFactor,planStats} from './assembly.js?v=20261215-street3';
-import {network, validLines, previewLine} from './transit.js?v=20261215-street3';
-import { COMMISSIONS, emptyCommissions, validCommissions, commissionMetrics, commissionRequirements, advanceCommission } from './commissions.js?v=20261215-street3';
+import {validRooms} from './rooms.js?v=20261216-walk3';
+import {floorFactor,planStats} from './assembly.js?v=20261216-walk3';
+import {network, validLines, previewLine} from './transit.js?v=20261216-walk3';
+import { COMMISSIONS, emptyCommissions, validCommissions, commissionMetrics, commissionRequirements, advanceCommission } from './commissions.js?v=20261216-walk3';
 /** Deterministic city simulation: UI-independent, validated saves and reversible edits. */
-import { BUILDINGS, sanitizeDesign, designCost, getBuilding } from './catalog.js?v=20261215-street3';
+import { BUILDINGS, sanitizeDesign, designCost, getBuilding } from './catalog.js?v=20261216-walk3';
 export const SIZE = 32;
 const PUBLIC_IDS = ['school', 'hospital', 'fire', 'police', 'library', 'stadium'];
 export const TYPES = Object.freeze({
@@ -46,6 +47,7 @@ function distance(a, b) {
 }
 function rawCell(cell) {
   const value = { x: cell.x, z: cell.z, terrain: cell.terrain, type: cell.type, level: cell.level, variant: cell.variant, population: cell.population || 0 };
+  if (cell.rooms) value.rooms = copy(cell.rooms);
   if (cell.design) value.design = copy(cell.design);
   if (cell.anchor) value.anchor = { x: cell.anchor.x, z: cell.anchor.z };
   return value;
@@ -81,7 +83,7 @@ function validDesign(value) {
 }
 function validateState(input) {
   try {
-    if (typeof input === 'string' && input.length > 2000000) return null;
+    if (typeof input === 'string' && input.length > 8000000) return null;
     const data = typeof input === 'string' ? JSON.parse(input) : input;
     if (!cleanKeys(data, ['version', 'size', 'money', 'day', 'tax', 'speed', 'milestone', 'cells', 'commissions', 'lines']) || ![1, 2].includes(data.version) || data.size !== SIZE) return null;
     if (!finite(data.money, -1000000000, 1000000000) || !integer(data.day, 1, 1000000) || !integer(data.tax, 1, 20) || ![1, 2, 3].includes(data.speed) || !integer(data.milestone, 0, MILESTONES.length)) return null;
@@ -93,7 +95,7 @@ function validateState(input) {
     const cells = [];
     for (let index = 0; index < data.cells.length; index++) {
       const c = data.cells[index], x = index % SIZE, z = Math.floor(index / SIZE);
-      if (!cleanKeys(c, ['x', 'z', 'terrain', 'type', 'level', 'variant', 'population', 'design', 'anchor']) || c.x !== x || c.z !== z) return null;
+      if (!cleanKeys(c, ['x', 'z', 'terrain', 'type', 'level', 'variant', 'population', 'design', 'anchor', 'rooms']) || c.x !== x || c.z !== z) return null;
       if (!['land', 'water'].includes(c.terrain) || (data.version === 1 && c.terrain !== terrainAt(x, z))) return null;
       if (c.type !== null && !BUILDABLE.has(c.type)) return null;
       if (!integer(c.level, 1, 3) || !integer(c.variant, 0, 7) || !integer(c.population, 0, 1000000)) return null;
@@ -108,6 +110,10 @@ function validateState(input) {
       if (c.anchor !== undefined) {
         if (!cleanKeys(c.anchor, ['x', 'z']) || !integer(c.anchor.x, 0, SIZE - 1) || !integer(c.anchor.z, 0, SIZE - 1) || (c.anchor.x === x && c.anchor.z === z) || !c.type || c.type === 'road' || c.population !== 0) return null;
         next.anchor = { x: c.anchor.x, z: c.anchor.z };
+      }
+      if (c.rooms !== undefined) {
+        if (data.version===1||!validRooms(next,c.rooms))return null;
+        next.rooms=copy(c.rooms);
       }
       if (c.type === 'residential' && !c.anchor && c.population > getBuilding(next).capacity) return null;
       cells.push(next);
@@ -212,6 +218,19 @@ export class CitySimulation {
     if (this._undo.length > 60) this._undo.shift();
     this._redo = []; this.revision++; this.lastMessage = result.message; this.recompute(); this.save();
     return { ...result, changed: true, cost: money - this.money };
+  }
+  decorate(x,z,rooms){
+    const c=this.resolveCell(x,z);
+    if(!validRooms(c,rooms))return fail('布置与当前楼层不匹配。');
+    if(!Object.keys(rooms).length&&!c.rooms)return {ok:true,changed:false};
+    const encoded=JSON.stringify(rooms);
+    let total=encoded.length;
+    for(const tile of this.cells)if(tile!==c&&tile.rooms)total+=JSON.stringify(tile.rooms).length;
+    if(total>1350000)return fail('全城装饰已达存档容量，请减少部分陈设。');
+    return this._transaction('室内布置',()=>{
+      c.rooms=copy(rooms);
+      return {ok:true,message:'室内布置已应用'};
+    });
   }
   place(x, z, type, design = null) {
     if (type === 'inspect') {

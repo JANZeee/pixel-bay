@@ -1,4 +1,4 @@
-import { glaze } from './facade-surfaces.js?v=20261215-street3';
+import { glaze } from './facade-surfaces.js?v=20261216-walk3';
 import * as THREE from './vendor/three.module.js';
 
 // All dimensions are in city tiles. Shared geometry and instanced colour batches
@@ -497,6 +497,13 @@ export function createCar(color = P.coral) {
   box(group, P.darkGlass, 0, 0.117, -0.025, 0.112, 0.055, 0.14);
   box(group, c, 0, 0.151, -0.03, 0.12, 0.019, 0.105);
   box(group, c, 0, 0.12, -0.025, 0.012, 0.06, 0.145);
+  for(const side of [-1,1]){
+    box(group,c,side*.057,.118,-.027,.008,.057,.009);
+    box(group,P.rubber,side*.05,.05,-.141,.029,.01,.009);
+    box(group,c,side*.071,.108,.033,.017,.014,.023);
+  }
+  box(group,P.rubber,0,.054,.141,.047,.02,.009);
+  box(group,P.ivory,0,.053,-.143,.043,.015,.008);
   for (const x of [-0.069, 0.069]) for (const z of [-0.085, 0.085]) {
     box(group, P.rubber, x, 0.04, z, 0.027, 0.055, 0.05);
   }

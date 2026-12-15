@@ -1,5 +1,5 @@
-import {ROOMS,CAPS,copyPlan,copyFloor,drawCell,heightOf,planPreset,planStats} from './assembly.js?v=20261215-street3';
-import {canAssemble,sanitizeDesign,getBuilding,BUILDINGS} from './catalog.js?v=20261215-street3';
+import {ROOMS,CAPS,copyPlan,copyFloor,drawCell,heightOf,planPreset,planStats} from './assembly.js?v=20261216-walk3';
+import {canAssemble,sanitizeDesign,getBuilding,BUILDINGS} from './catalog.js?v=20261216-walk3';
 
 const names={...ROOMS,erase:'擦除'};
 const brushes=(list,prefix='')=>Object.entries(list).map(([key,label])=>

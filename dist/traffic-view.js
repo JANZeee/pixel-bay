@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import { createCar } from './voxels.js?v=20261215-street3';
+import { createCar } from './voxels.js?v=20261216-walk3';
 
 const COLORS=['#f2dfb0','#dc9073','#81b9b5','#ebe5d2','#779cab','#c5ad80'];
 export class TrafficView {
@@ -45,13 +45,19 @@ export class TrafficView {
     const junctions=[...this.traffic.nodes].filter(([,n])=>n.links.length>=3);
     this.posts=new THREE.InstancedMesh(this.postGeometry,this.postMaterial,junctions.length*2);
     this.lamps=new THREE.InstancedMesh(this.lampGeometry,this.lampMaterial,junctions.length*2);dummy.rotation.set(0,0,0);
-    for(const [id,n]of junctions)for(const [axis,x,z]of [['eastWest',.43,-.43],['northSouth',-.43,.43]]){
+    for(const [id,n]of junctions)for(const [axis,x,z]of [['eastWest',.452,-.452],['northSouth',-.452,.452]]){
       const y=n.terrain==='water'?.1045:.0615,index=this.signals.length;
       dummy.position.set(n.x+x,y+.16,n.z+z);dummy.updateMatrix();this.posts.setMatrixAt(index,dummy.matrix);
       dummy.position.y=y+.33;dummy.updateMatrix();this.lamps.setMatrixAt(index,dummy.matrix);this.lamps.setColorAt(index,new THREE.Color('#e78069'));
       this.signals.push({id,axis,index});
     }
-    this.posts.castShadow=true;this.infrastructure.add(this.posts,this.lamps);
+    this.walkLamps=new THREE.InstancedMesh(this.lampGeometry,this.lampMaterial,junctions.length*2);
+    for(const {index} of this.signals){
+      this.lamps.getMatrixAt(index,dummy.matrix);dummy.matrix.decompose(dummy.position,dummy.quaternion,dummy.scale);
+      dummy.position.y-=.073;dummy.scale.set(.64,.65,.75);dummy.updateMatrix();
+      this.walkLamps.setMatrixAt(index,dummy.matrix);
+    }
+    this.posts.castShadow=true;this.infrastructure.add(this.posts,this.lamps,this.walkLamps);
     this.lastTopology=this.traffic.topology;this.clock=1;
   }
   setOverlay(enabled){this.overlayEnabled=enabled;if(this.overlay)this.overlay.visible=enabled;}
@@ -72,6 +78,8 @@ export class TrafficView {
     this.marker.visible=!!followed;if(followed)this.marker.position.set(followed.pose.x,followed.pose.y+.06,followed.pose.z);
     this.clock+=dt;if(this.clock<.2)return;this.clock=0;
     for(const {id,axis,index}of this.signals)this.lamps.setColorAt(index,new THREE.Color(this.traffic.signal(id)===axis?'#8edb92':'#e78069'));if(this.lamps.instanceColor)this.lamps.instanceColor.needsUpdate=true;
+    for(const {id,index} of this.signals)this.walkLamps.setColorAt(index,new THREE.Color(this.traffic.walking(id)?'#59ffac':'#693e38'));
+    if(this.walkLamps.instanceColor)this.walkLamps.instanceColor.needsUpdate=true;
     if(this.overlayEnabled){this.roadIds.forEach((id,i)=>{const s=this.traffic.roadStats(id),color=s.delay>.55?'#dc785f':s.delay>.2?'#d6b366':'#76b99a';this.overlay.setColorAt(i,new THREE.Color(color));});if(this.overlay.instanceColor)this.overlay.instanceColor.needsUpdate=true;}
   }
 }
