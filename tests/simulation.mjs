@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { BUILDINGS, STYLES, sanitizeDesign, designCost, getBuilding } from '../dist/catalog.js?v=life28';
-import { CitySimulation, SIZE } from '../dist/simulation.js?v=life28';
+import { BUILDINGS, STYLES, sanitizeDesign, designCost, getBuilding } from '../dist/catalog.js?v=bay29';
+import { CitySimulation, SIZE } from '../dist/simulation.js?v=bay29';
 const saved = new Map();
 globalThis.localStorage = { getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value), removeItem: key => saved.delete(key) };
 let tests = 0;

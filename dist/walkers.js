@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {roadSurface} from './scene-geometry.js?v=life28';
+import {roadSurface} from './scene-geometry.js?v=bay29';
 
 // One sampled walker per sidewalk interval. Intervals terminate before
 // crosswalks, bends, bridges and dead ends. No crossings or car-lane shortcuts.

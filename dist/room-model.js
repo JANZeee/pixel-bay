@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {TONES} from './rooms.js?v=life28';
+import {TONES} from './rooms.js?v=bay29';
 const cube=new T.BoxGeometry(),materials=new Map();
 const oak='#ae754e',dark='#60453a',brass='#cf9951',white='#f8edd6',ink='#31403f';
 export function block(parent,color,x,y,z,w,h,d,light=false){

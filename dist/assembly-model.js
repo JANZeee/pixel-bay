@@ -1,4 +1,4 @@
-import {entrance} from './assembly.js?v=life28';
+import {entrance} from './assembly.js?v=bay29';
 // The studio and the batched city use the same local (pre-rotation) model.
 // Recesses are kept within a bay. Only outer walls may project into the yard.
 export function buildAssembly(group,design,palette,variant,{box,tree,windowGlow}){

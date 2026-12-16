@@ -1,8 +1,8 @@
-import {walkable,spawn} from './explore.js?v=life28';
+import {walkable,spawn} from './explore.js?v=bay29';
 import * as T from './vendor/three.module.js';
-import {address,conceal,makeFloor,liftCabin,openSpace,routeToLanding,clearModel,floorData,STOREY,EYE} from './live-building.js?v=life28';
-import {floors} from './rooms.js?v=life28';
-import {getBuilding} from './catalog.js?v=life28';
+import {address,conceal,makeFloor,liftCabin,openSpace,routeToLanding,clearModel,floorData,STOREY,EYE} from './live-building.js?v=bay29';
+import {floors} from './rooms.js?v=bay29';
+import {getBuilding} from './catalog.js?v=bay29';
 
 const smooth=t=>t*t*(3-2*t);
 const short=a=>Math.atan2(Math.sin(a),Math.cos(a));

@@ -1,10 +1,10 @@
-import {buildLanwan} from './lanwan.js?v=life28';
-import {validRooms} from './rooms.js?v=life28';
-import {floorFactor,planStats} from './assembly.js?v=life28';
-import {network, validLines, previewLine} from './transit.js?v=life28';
-import { COMMISSIONS, emptyCommissions, validCommissions, commissionMetrics, commissionRequirements, advanceCommission } from './commissions.js?v=life28';
+import {buildLanwan} from './lanwan.js?v=bay29';
+import {validRooms} from './rooms.js?v=bay29';
+import {floorFactor,planStats} from './assembly.js?v=bay29';
+import {network, validLines, previewLine} from './transit.js?v=bay29';
+import { COMMISSIONS, emptyCommissions, validCommissions, commissionMetrics, commissionRequirements, advanceCommission } from './commissions.js?v=bay29';
 /** Deterministic city simulation: UI-independent, validated saves and reversible edits. */
-import { BUILDINGS, sanitizeDesign, designCost, getBuilding } from './catalog.js?v=life28';
+import { BUILDINGS, sanitizeDesign, designCost, getBuilding } from './catalog.js?v=bay29';
 export const SIZE = 32;
 const PUBLIC_IDS = ['school', 'hospital', 'fire', 'police', 'library', 'stadium'];
 export const TYPES = Object.freeze({

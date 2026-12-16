@@ -107,9 +107,9 @@ const fragmentShader = /* glsl */ `
                               + 0.025 * sin(vWaterWorld.z * 8.3 - vWaterWorld.x * 3.1);
     // Submerged dark stone/silt: a bright tan bed previously overwhelmed the
     // scattering colour in every shallow tile and made the river look beige.
-    vec3 bedAlbedo = vec3(0.045, 0.135, 0.155) * bedVariation;
+    vec3 bedAlbedo = vec3(0.041, 0.245, 0.30) * bedVariation;
     vec3 riverBody = mix(baseColor, bedAlbedo, transmission);
-    vec3 illumination = skyColor * 0.42 + sunColor * (NoL * shadow * 0.13);
+    vec3 illumination = skyColor * 0.54 + sunColor * (NoL * shadow * 0.20);
     riverBody *= illumination + vec3(0.12);
 
     vec2 reflectedUv = vReflectionCoord.xy / max(vReflectionCoord.w, 0.0001);
@@ -140,6 +140,12 @@ const fragmentShader = /* glsl */ `
     // exactly once in the main pipeline; this is a local sparkle filter only.
     float peakGlitter = max(sunGlitter.r, max(sunGlitter.g, sunGlitter.b));
     sunGlitter /= 1.0 + peakGlitter / 2.2;
+    // Filter voxel-sized wave crests in world space. Fade fine glints at distance.
+    float nearBank=1.0-smoothstep(.30,.56,vWaterDepth);
+    vec2 cell=floor(vWaterWorld.xz*vec2(8.,22.));
+    float band=sin(cell.y*5.2+cell.x*.65+time*1.7)+sin(cell.x*1.6-time+cell.y);
+    float glint=smoothstep(1.79,1.98,band)*(1.-smoothstep(.7,2.2,fwidth(vWaterWorld.z)*22.));
+    color += (nearBank*vec3(.024,.084,.073)+glint*vec3(.12,.15,.17))*illumination;
     color += sunGlitter;
     gl_FragColor = vec4(max(color, vec3(0.0)), 1.0);
     #include <tonemapping_fragment>
@@ -248,7 +254,7 @@ export class PhysicalWater {
         sunDirection: { value: new THREE.Vector3(-0.55, 0.78, -0.3).normalize() },
         sunColor: { value: new THREE.Color('#fff0d8').multiplyScalar(2.4) },
         skyColor: { value: new THREE.Color('#adc4cc') },
-        baseColor: { value: new THREE.Color('#156982') }
+        baseColor: { value: new THREE.Color('#11799a') }
       }
     ]);
     // Bind the live attachment after cloning only the scalar/light uniforms.

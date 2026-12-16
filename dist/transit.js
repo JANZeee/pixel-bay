@@ -1,4 +1,4 @@
-import { getBuilding } from './catalog.js?v=life28';
+import { getBuilding } from './catalog.js?v=bay29';
 
 export const COLORS = ['#007c73','#c44d2e','#7051b1'];
 export const HEADWAYS = [10, 20, 30];

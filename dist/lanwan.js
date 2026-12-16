@@ -1,6 +1,6 @@
-import {BUILDINGS,sanitizeDesign,getBuilding} from './catalog.js?v=life28';
-import {planPreset} from './assembly.js?v=life28';
-import {furnished} from './rooms.js?v=life28';
+import {BUILDINGS,sanitizeDesign,getBuilding} from './catalog.js?v=bay29';
+import {planPreset} from './assembly.js?v=bay29';
+import {furnished} from './rooms.js?v=bay29';
 
 // A separate playable scenario. All lots use normal catalog entries, room
 // layouts and transport routes and can be redeveloped by the player.

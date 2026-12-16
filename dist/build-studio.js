@@ -1,13 +1,13 @@
-import { AssemblyEditor } from './assembly-editor.js?v=life28';
-import { validPlan } from './assembly.js?v=life28';
-import { StudioStage } from './studio-stage.js?v=life28';
-import { BUILDINGS, STYLES, CLADDING, WINDOWS, canAssemble, sanitizeDesign, designCost, getBuilding } from './catalog.js?v=life28';
-import { createDesignedBuilding, disposeUnusedDesignerMaterials } from './building-designer.js?v=life28';
+import { AssemblyEditor } from './assembly-editor.js?v=bay29';
+import { validPlan } from './assembly.js?v=bay29';
+import { StudioStage } from './studio-stage.js?v=bay29';
+import { BUILDINGS, STYLES, CLADDING, WINDOWS, canAssemble, sanitizeDesign, designCost, getBuilding } from './catalog.js?v=bay29';
+import { createDesignedBuilding, disposeUnusedDesignerMaterials } from './building-designer.js?v=bay29';
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clone=x=>JSON.parse(JSON.stringify(x));
 const CATEGORIES={residential:'住宅',commercial:'商业',park:'公园',public:'公共',blueprints:'蓝图'};
-const symbol={residential:'▥',commercial:'▦',park:'♧',public:'✚'};
+import {buildingArt} from './pixel-icons.js?v=bay29';
 const PALETTE={'#d9cfad':'暖砂','#f2f0e8':'瓷白','#d29973':'陶土','#a45b42':'赭红','#82a387':'鼠尾草绿','#628898':'海湾蓝','#526067':'板岩灰','#3b3940':'炭黑'};
 const BLUEPRINT_KEY='pixel-bay-blueprints-v1';
 
@@ -26,7 +26,7 @@ export class BuildStudio {
  closeCatalog(){this.drawer.classList.add('hidden')}
  renderCatalog(){
   const items=this.category==='blueprints'?this.blueprints.map((b,i)=>({id:String(i),name:b.name,design:b.design,...BUILDINGS[b.design.catalogId]})):Object.values(BUILDINGS).filter(b=>b.category===this.category);
-  this.drawer.innerHTML=`<div class="catalog-heading"><div><small>CITY BUILDING LIBRARY</small><h2>每一栋，都有自己的生活。</h2></div><button id="catalog-close" aria-label="关闭建筑目录">×</button></div><div class="catalog-tabs">${Object.entries(CATEGORIES).map(([k,v])=>`<button data-category="${k}" class="${k===this.category?'active':''}">${v}${k==='blueprints'?`<small>${this.blueprints.length}</small>`:''}</button>`).join('')}</div><div class="catalog-grid">${items.length?items.map((b,i)=>{const d=b.design||sanitizeDesign({catalogId:b.id});const meta=getBuilding({type:BUILDINGS[d.catalogId].baseType,level:1,design:d});return `<button class="building-card" data-building="${this.category==='blueprints'?i:b.id}"><div class="building-card-art category-${meta.category}"><i>${symbol[meta.category]}</i><span>${meta.category==='public'?'公共服务':`${d.floors}F`}</span></div><b>${esc(this.category==='blueprints'?this.blueprints[i].name:b.name)}</b><small>${esc(meta.description)}</small><div><span>₵ ${designCost(d).toLocaleString()}</span><em>${meta.category==='public'&&meta.radius?`${meta.radius} 格服务`:meta.capacity?`${meta.capacity} 人`:meta.jobs?`${meta.jobs} 岗位`:meta.radius?`${meta.radius} 格服务`:'宜居提升'}</em></div></button>`}).join(''):'<div class="empty-blueprints">还没有蓝图。<br>在 DIY 工坊保存你的第一栋建筑。</div>'}</div><div class="catalog-footer"><button id="open-designer">打开 DIY 建筑工坊 ↗</button><span>选一栋建筑，再点击地图放置</span></div>`;
+  this.drawer.innerHTML=`<div class="catalog-heading"><div><small>CITY BUILDING LIBRARY</small><h2>建造目录</h2></div><button id="catalog-close" aria-label="关闭建筑目录">×</button></div><div class="catalog-tabs">${Object.entries(CATEGORIES).map(([k,v])=>`<button data-category="${k}" class="${k===this.category?'active':''}">${v}${k==='blueprints'?`<small>${this.blueprints.length}</small>`:''}</button>`).join('')}</div><div class="catalog-grid">${items.length?items.map((b,i)=>{const d=b.design||sanitizeDesign({catalogId:b.id});const meta=getBuilding({type:BUILDINGS[d.catalogId].baseType,level:1,design:d});return `<button class="building-card" data-building="${this.category==='blueprints'?i:b.id}"><div class="building-card-art category-${meta.category}">${buildingArt(d.catalogId,d.floors)}<span>${meta.category==='park'?'绿地':`${d.floors}F`}</span></div><b>${esc(this.category==='blueprints'?this.blueprints[i].name:b.name)}</b><small>${esc(meta.description)}</small><div><span>₵ ${designCost(d).toLocaleString()}</span><em>${meta.category==='public'&&meta.radius?`${meta.radius} 格服务`:meta.capacity?`${meta.capacity} 人`:meta.jobs?`${meta.jobs} 岗位`:meta.radius?`${meta.radius} 格服务`:'宜居提升'}</em></div></button>`}).join(''):'<div class="empty-blueprints">还没有蓝图。<br>在 DIY 工坊保存你的第一栋建筑。</div>'}</div><div class="catalog-footer"><button id="open-designer">打开 DIY 建筑工坊 ↗</button><span>选一栋建筑，再点击地图放置</span></div>`;
   this.drawer.querySelector('#catalog-close').onclick=()=>this.closeCatalog();
   this.drawer.querySelectorAll('[data-category]').forEach(b=>b.onclick=()=>{this.category=b.dataset.category;this.renderCatalog()});
   this.drawer.querySelectorAll('[data-building]').forEach(b=>b.onclick=()=>{this.assembler.reset();this.design=this.category==='blueprints'?clone(this.blueprints[Number(b.dataset.building)].design):sanitizeDesign({catalogId:b.dataset.building});this.onSelect(clone(this.design));this.onMessage(`已选择 ${BUILDINGS[this.design.catalogId].name} · ${this.design.width}×${this.design.depth} 格`);this.closeCatalog();});

@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
-import {DailyLife,at,going} from './residents.js?v=life28';
-import {getBuilding} from './catalog.js?v=life28';
-import {canWalk,habitable} from './rooms.js?v=life28';
+import {DailyLife,at,going} from './residents.js?v=bay29';
+import {getBuilding} from './catalog.js?v=bay29';
+import {canWalk,habitable} from './rooms.js?v=bay29';
 
 const clock=h=>[Math.floor(h),Math.floor((h%1)*60)].map(n=>String(n).padStart(2,'0')).join(':');
 const $=id=>document.getElementById(id);

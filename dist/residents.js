@@ -1,5 +1,5 @@
-import {getBuilding} from './catalog.js?v=life28';
-import {roadSurface} from './scene-geometry.js?v=life28';
+import {getBuilding} from './catalog.js?v=bay29';
+import {roadSurface} from './scene-geometry.js?v=bay29';
 
 // Clockwise kerbs. Only the marked arms of a protected junction can be crossed.
 // Keep two sides of the same road distinct, including at a T intersection.

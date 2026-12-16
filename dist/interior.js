@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
-import {FURNITURE,TONES,size,fits,canWalk,floors,layout,furnished} from './rooms.js?v=life28';
-import {shell,furniture} from './room-model.js?v=life28';
+import {FURNITURE,TONES,size,fits,canWalk,floors,layout,furnished} from './rooms.js?v=bay29';
+import {shell,furniture} from './room-model.js?v=bay29';
 const clone=x=>structuredClone(x);
 const snap=n=>Math.round(n*2)/2;
 const plane=new T.Plane(new T.Vector3(0,1,0),0);

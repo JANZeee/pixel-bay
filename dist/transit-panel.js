@@ -1,4 +1,4 @@
-import {COLORS, HEADWAYS, WALK, MAX_STOPS, road, suggestStops, previewLine} from './transit.js?v=life28';
+import {COLORS, HEADWAYS, WALK, MAX_STOPS, road, suggestStops, previewLine} from './transit.js?v=bay29';
 
 const N=32, step=20;
 const xy=id=>[(id%N+.5)*step,(Math.floor(id/N)+.5)*step];

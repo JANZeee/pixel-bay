@@ -1,5 +1,5 @@
-import {ROOMS,CAPS,copyPlan,copyFloor,drawCell,heightOf,planPreset,planStats} from './assembly.js?v=life28';
-import {canAssemble,sanitizeDesign,getBuilding,BUILDINGS} from './catalog.js?v=life28';
+import {ROOMS,CAPS,copyPlan,copyFloor,drawCell,heightOf,planPreset,planStats} from './assembly.js?v=bay29';
+import {canAssemble,sanitizeDesign,getBuilding,BUILDINGS} from './catalog.js?v=bay29';
 
 const names={...ROOMS,erase:'擦除'};
 const brushes=(list,prefix='')=>Object.entries(list).map(([key,label])=>

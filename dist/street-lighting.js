@@ -1,5 +1,5 @@
-import {entrance} from './assembly.js?v=life28';
-import {facing} from './streets.js?v=life28';
+import {entrance} from './assembly.js?v=bay29';
+import {facing} from './streets.js?v=bay29';
 import * as THREE from './vendor/three.module.js';
 
 // Cache diffuse irradiance from the whole street network in a ground-plane

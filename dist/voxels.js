@@ -1,4 +1,4 @@
-import { glaze } from './facade-surfaces.js?v=life28';
+import { glaze } from './facade-surfaces.js?v=bay29';
 import * as THREE from './vendor/three.module.js';
 
 // All dimensions are in city tiles. Shared geometry and instanced colour batches
@@ -9,12 +9,12 @@ const P = {
   // Real architectural pigments, in sRGB. Low-chroma walls leave room for the
   // sky and sun to supply colour; the geometry remains deliberately voxel-like.
   cream: '#bbb3a1', ivory: '#d2cdbd', blush: '#af9586', yellow: '#b4a17b',
-  mint: '#939d90', teal: '#506b63', blue: '#8b989d', glass: '#6d838a',
+  mint: '#939d90', teal: '#506b63', blue: '#8b989d', glass: '#7194a4',
   darkGlass: '#435c65', roof: '#895843', roofLight: '#a26f54',
   charcoal: '#424849', slate: '#737b7d', white: '#d8d9cf',
   brick: '#946d57', tan: '#ad9d80', pavement: '#a7a496',
-  grass: '#697d4e', leaf: '#4d6540', leafLight: '#6a7b49',
-  leafDark: '#374e35', trunk: '#655340', soil: '#807259',
+  grass: '#729255', leaf: '#417451', leafLight: '#87a94d',
+  leafDark: '#255544', trunk: '#655340', soil: '#807259',
   water: '#537a81', solar: '#243d50', rubber: '#272b2a',
   coral: '#a95f46', lamp: '#e8c692',
 };

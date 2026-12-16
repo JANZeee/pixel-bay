@@ -215,6 +215,7 @@ uniform vec2 uResolution;
 uniform float uSharpen;
 uniform float uBloom;
 uniform float uExposure;
+uniform float uLook;
 
 float luminance(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 vec3 bright(vec2 uv) {
@@ -261,7 +262,13 @@ void main() {
   // Apply exposure, filmic compression and the display transfer function once.
   vec3 display=aces(c*uExposure);
   // Restore some chroma after the shoulder compresses bright stone and foliage.
-  display=mix(vec3(luminance(display)),display,1.085);
+  float l=luminance(display);
+  // Work in display-linear space so that signs and lit windows keep their hue.
+  vec3 natural=mix(vec3(l),display,1.085);
+  vec3 coastal=mix(vec3(l),display,1.22)*mix(vec3(.94,1.03,1.13),vec3(1.035,1.,.94),smoothstep(.08,.74,l));
+  vec3 film=mix(vec3(l),display,1.03)*mix(vec3(.78,.97,1.16),vec3(1.10,.98,.85),smoothstep(.08,.63,l));
+  vec3 lifted=vec3(.003,.006,.012)*(1.-smoothstep(.0,.32,l));
+  display=uLook<.5?natural:(uLook<1.5?coastal+lifted:film+lifted*1.6);
   gl_FragColor=vec4(linearToSRGB(clamp(display,0.,1.)),1.0);
 }`;
 
@@ -369,7 +376,7 @@ export class CinematicRenderer {
     this.outputMaterial = makeMaterial(OUTPUT, {
       uImage: { value: this.historyTargets[1].texture },
       uResolution: { value: new THREE.Vector2(1, 1) },
-      uSharpen: { value: 0.48 }, uBloom: { value: 0.65 }, uExposure: { value: 1 },
+      uLook: { value: 1 }, uSharpen: { value: 0.48 }, uBloom: { value: 0.65 }, uExposure: { value: 1 },
     });
     // One oversized triangle avoids the quad's diagonal seam and extra raster work.
     this.fullscreenGeometry = new THREE.BufferGeometry();
@@ -427,6 +434,7 @@ export class CinematicRenderer {
   }
 
   setOptions(options = {}) {
+    if(options.look)this.outputMaterial.uniforms.uLook.value=options.look==='natural'?0:options.look==='film'?2:1;
     const oldAO = this.options.ao, oldGI = this.options.gi, oldEnabled = this.options.enabled, oldTemporal = this.options.temporal;
     for (const key of ['ao', 'gi', 'bloom', 'sharpen']) {
       this.options[key] = strength(options[key], this.options[key]);

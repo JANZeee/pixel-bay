@@ -55,17 +55,30 @@ export function clad(material,kind){
 // high frequency frames sparkle as the camera moves.
 export function glaze(material){
   material.onBeforeCompile=shader=>{
-    shader.vertexShader='varying vec2 vPane;\n'+shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvPane=uv;');
-    shader.fragmentShader='varying vec2 vPane;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+    const pane='varying vec2 vPane; varying float vShade;\n';
+    shader.vertexShader=pane+shader.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+      vPane=uv;
+      vec3 anchor=modelMatrix[3].xyz;
+      #ifdef USE_INSTANCING
+        anchor=(modelMatrix*instanceMatrix[3]).xyz;
+      #endif
+      vec3 seed=fract(anchor*vec3(3.731,5.019,7.127));
+      vShade=fract(dot(seed,seed.yzx+vec3(2.3,4.1,6.7)));`);
+    shader.fragmentShader=pane+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
       vec2 edge=min(vPane,1.0-vPane);
       float detail=1.0-smoothstep(.06,.32,max(fwidth(vPane.x),fwidth(vPane.y)));
       float frame=mix(1.,smoothstep(.028,.066,min(edge.x,edge.y)),detail);
-      float blind=1.-smoothstep(.76,.78,vPane.y);
-      float reflection=smoothstep(.38,.43,vPane.y-vPane.x*.23);
+      float drop=.55+.44*vShade;
+      float blind=1.-smoothstep(drop-.02,drop,vPane.y);
+      float stripe=vPane.y-vPane.x*.23;
+      float reflection=mix(.5,smoothstep(.31,.41,stripe),detail);
+      vec3 tone=mix(vec3(.78,.91,1.04),vec3(1.12,1.02,.9),vShade);
+      diffuseColor.rgb*=tone*(.88+.22*vShade);
+      diffuseColor.rgb+=vec3(.022,.041,.06)*detail*frame*(1.-smoothstep(.01,.055,abs(stripe-.52)));
       diffuseColor.rgb*=mix(vec3(.16),mix(vec3(.28,.38,.45),vec3(.66,.89,1.04),reflection),frame);
       diffuseColor.rgb*=mix(1.,.62+.38*blind,detail);`)
       .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-        totalEmissiveRadiance*=frame*mix(1.,(.28+.72*blind)*(.68+.32*vPane.y),detail);`);
+        totalEmissiveRadiance*=frame*(.72+.42*vShade)*mix(1.,(.28+.72*blind)*(.68+.32*vPane.y),detail);`);
   };
-  material.customProgramCacheKey=()=>'voxel-glass-v1';
+  material.customProgramCacheKey=()=>'voxel-glass-v2';
 }

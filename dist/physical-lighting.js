@@ -1,11 +1,11 @@
 import * as THREE from './vendor/three.module.js';
 import { Sky } from './vendor/Sky.js';
-import { setMaterialLighting } from './voxels.js?v=life28';
+import { setMaterialLighting } from './voxels.js?v=bay29';
 
 export const LIGHT_PRESETS = {
   morning: {label:'晨光',time:'08:30',hour:8.5,elevation:39,azimuth:104,color:'#fff0d9',power:3.6,ambient:.24,sky:'#b2c5cd',fog:'#b8c6c8',exposure:1.05,night:0,wetness:0,env:.48},
-  golden: {label:'夕照',time:'17:30',hour:17.5,elevation:30,azimuth:-46,color:'#ffcc91',power:3.85,ambient:.44,sky:'#9caaa9',fog:'#bbc1b4',exposure:1.02,night:.015,wetness:.08,env:.25},
-  blue: {label:'蓝调',time:'19:15',hour:19.25,elevation:-3,azimuth:-86,color:'#8eb8ff',power:.7,ambient:.32,sky:'#283e58',fog:'#34485e',exposure:1.45,night:1,wetness:.42,env:.23}
+  golden: {label:'夕照',time:'17:30',hour:17.5,elevation:34,azimuth:-32,color:'#ffd299',power:4.25,ambient:.43,sky:'#90bcdb',fog:'#b9d0d7',exposure:1.07,night:.035,wetness:.14,env:.31},
+  blue: {label:'蓝调',time:'19:15',hour:19.25,elevation:-3,azimuth:-86,color:'#8eb8ff',power:.7,ambient:.43,sky:'#294a73',fog:'#3d5780',exposure:1.52,night:1,wetness:.42,env:.32}
 };
 
 // Art-directed daylight anchors, not an astronomical ephemeris. Smooth, cyclic
@@ -150,7 +150,9 @@ export function surfaceMaterial(color,kind='stone',street=null){
    shader.fragmentShader='varying vec3 vSurfaceWorld;\nfloat surfaceHash(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}\n'+shader.fragmentShader;
    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
     float grain=surfaceHash(floor(vSurfaceWorld*${kind==='asphalt'?'85.0':'45.0'}));
-    diffuseColor.rgb *= mix(.92,1.04,grain);`);
+    diffuseColor.rgb *= mix(.92,1.04,grain);
+    ${kind==='grass'?`float tuft=surfaceHash(floor(vSurfaceWorld*vec3(8.,1.,8.)));
+      diffuseColor.rgb*=mix(vec3(.89,.93,.89),vec3(1.1,1.05,1.11),tuft);`:''}`);
    if(street){
      shader.uniforms.uLightField={value:street.map};
      shader.uniforms.uStreetNight=street.night;

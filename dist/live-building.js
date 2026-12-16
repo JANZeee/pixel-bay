@@ -1,8 +1,8 @@
 import * as T from './vendor/three.module.js';
-import {block,shell,furniture} from './room-model.js?v=life28';
-import {layout,floors,canWalk,furnished} from './rooms.js?v=life28';
-import {facing} from './streets.js?v=life28';
-import {batchModels} from './scene-geometry.js?v=life28';
+import {block,shell,furniture} from './room-model.js?v=bay29';
+import {layout,floors,canWalk,furnished} from './rooms.js?v=bay29';
+import {facing} from './streets.js?v=bay29';
+import {batchModels} from './scene-geometry.js?v=bay29';
 
 // Room coordinates stay identical to the furniture editor. The front strip is
 // outside the furnishing area, so no old layout ever loses a piece to a stair.

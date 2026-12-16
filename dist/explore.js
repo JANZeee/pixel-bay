@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
-import {Stride,padHTML,pad} from './stride.js?v=life28';
-import {roadSurface} from './scene-geometry.js?v=life28';
-import {habitable} from './rooms.js?v=life28';
+import {Stride,padHTML,pad} from './stride.js?v=bay29';
+import {roadSurface} from './scene-geometry.js?v=bay29';
+import {habitable} from './rooms.js?v=bay29';
 
 export function nearby(city,x,z,accept){
   let best=null,dist=Infinity;
@@ -47,6 +47,17 @@ function skyDome(){
     uniforms:{sun:{value:new T.Vector3()},night:{value:0}},depthWrite:false,side:T.BackSide,
     vertexShader:`varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
     fragmentShader:`varying vec3 v;uniform vec3 sun;uniform float night;
+      float skyHash(vec2 p){
+        vec3 q=fract(p.xyx*vec3(.1031,.11369,.13787));
+        q+=dot(q,q.yzx+19.19);
+        return fract((q.x+q.y)*q.z);
+      }
+      float haze(vec2 uv){
+        vec2 i=floor(uv),f=fract(uv);
+        f=f*f*(3.-2.*f);
+        return mix(mix(skyHash(i),skyHash(i+vec2(1,0)),f.x),
+                   mix(skyHash(i+vec2(0,1)),skyHash(i+vec2(1)),f.x),f.y);
+      }
       void main(){
         vec3 d=normalize(v);
         float h=smoothstep(-.09,.68,d.y);
@@ -54,6 +65,16 @@ function skyDome(){
         float a=max(dot(d,sun),0.);
         tint+=vec3(1.,.63,.3)*(.5*pow(a,12.)+2.*pow(a,400.)+6.*smoothstep(.9997,.99985,a));
         tint=mix(tint,mix(vec3(.115,.15,.195),vec3(.012,.024,.057),h),night);
+        if(d.y>.035){
+          vec2 q=floor(d.xz/(d.y+.24)*89.)/32.;
+          float cloud=.73*haze(q)+.27*haze(q*3.5);
+          float density=floor(smoothstep(.51,.87,cloud)*5.)*.2*smoothstep(.035,.29,d.y);
+          vec3 vapor=mix(vec3(1.07,.98,.89),vec3(.14,.16,.22),night);
+          tint=mix(tint,vapor,density*(.57-.34*night)*(1.-pow(a,45.)));
+          vec2 skyUV=d.xz/(1.+d.y)*290.;
+          float star=step(.996,skyHash(floor(skyUV)))*(1.-smoothstep(.08,.38,length(fract(skyUV)-.5)));
+          tint+=vec3(.62,.77,1.)*star*night*h*(1.-density);
+        }
         gl_FragColor=vec4(tint,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

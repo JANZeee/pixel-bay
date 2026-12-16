@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { TrafficSimulation, laneCurve, overlaps, STEP, VEHICLE_LENGTH, VEHICLE_WIDTH } from '../dist/traffic.js';
 import * as THREE from '../dist/vendor/three.module.js';
 import { TrafficView } from '../dist/traffic-view.js';
-import { createCar } from '../dist/voxels.js?v=life28';
+import { createCar } from '../dist/voxels.js?v=bay29';
 import { CitySimulation } from '../dist/simulation.js';
 globalThis.localStorage={getItem:()=>null,setItem:()=>{}};
 let groups=0;

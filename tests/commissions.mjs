@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {CitySimulation} from '../dist/simulation.js?v=life28';
+import {CitySimulation} from '../dist/simulation.js?v=bay29';
 const saved=new Map();globalThis.localStorage={getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)};
 let count=0;function test(name,fn){saved.clear();fn();count++;console.log('PASS '+name)}
 function city(){saved.clear();return new CitySimulation()}
